@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>卡通测试身份证生成器</title>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Microsoft YaHei","PingFang SC","SimHei",sans-serif;background:#121b24;color:#dfe9f0;min-height:100vh}
+#app{display:flex;gap:26px;padding:24px;align-items:flex-start;flex-wrap:wrap}
+#panel{width:390px;flex:0 0 390px;background:#1b2833;border:1px solid #2e4354;border-radius:14px;padding:20px;
+  position:sticky;top:24px;max-height:calc(100vh - 48px);overflow-y:auto}
+#panel h1{font-size:19px;color:#7fc7e8;margin-bottom:4px}
+#panel .backlink{display:inline-block;font-size:11.5px;color:#5fb3dd;text-decoration:none;margin-bottom:2px}
+#panel .backlink:hover{text-decoration:underline;color:#7fc7e8}
+#panel .sub{font-size:11.5px;color:#8399a8;margin-bottom:16px;line-height:1.6}
+.sect{border-top:1px solid #2b4152;padding-top:12px;margin-top:14px}
+.sect .st{font-size:11px;color:#6f8b9c;letter-spacing:1px;margin-bottom:8px}
+label{display:block;font-size:12px;color:#9fb5c4;margin:11px 0 5px;letter-spacing:.5px}
+input[type=text],input[type=date],input[type=number],select{width:100%;background:#0e1820;border:1px solid #345066;color:#eaf3f8;
+  border-radius:8px;padding:9px 10px;font-size:13px;outline:none;font-family:inherit}
+input:focus,select:focus{border-color:#5fb3dd}
+.ages{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ages button{padding:8px 2px;font-size:11.5px}
+.ages button.on{background:#2d87b5;border-color:#5cc0ee;box-shadow:0 0 0 1px #5cc0ee inset}
+.radios{display:flex;gap:10px}
+.radios label{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;margin:0;padding:9px;
+  background:#0e1820;border:1px solid #345066;border-radius:8px;cursor:pointer;font-size:13px;color:#cfdfe9}
+.radios input{accent-color:#4aa8d6}
+.row2{display:flex;gap:10px}.row2>*{flex:1;min-width:0}
+.btnrow{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+button{background:#22688a;color:#fff;border:1px solid #3d8cb4;border-radius:8px;padding:9px 12px;
+  font-size:12px;cursor:pointer;font-family:inherit;transition:.15s}
+button:hover{background:#2c7fa6}
+button.alt{background:#263846;border-color:#3d5668}
+button.pri{background:#2d87b5;border-color:#5cc0ee;font-weight:600}
+button.wide{flex:1}
+button:disabled{opacity:.5;cursor:wait}
+#idout{margin-top:14px;background:#0d161e;border:1px dashed #3a566a;border-radius:8px;padding:11px;font-size:11.5px;line-height:1.8;color:#b8ccd8;word-break:break-all;max-height:220px;overflow:auto}
+#idout b{color:#7fc7e8;font-weight:600}
+#idout table{width:100%;border-collapse:collapse;font-size:11px}
+#idout th,#idout td{border-bottom:1px solid #243746;padding:3px 4px;text-align:left}
+#idout th{color:#7fc7e8}
+#main{display:flex;flex-direction:column;gap:22px;flex:1;min-width:520px}
+.lbl{font-size:12px;color:#8fa7b6;margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lbl i{width:6px;height:6px;border-radius:50%;background:#4aa8d6;display:inline-block}
+/* ===== 真实身份证比例：85.6mm × 54mm，按 10px/mm = 856×540 ===== */
+.card{width:856px;height:540px;border-radius:0;overflow:hidden;position:relative;color:#16283a;
+  background:
+    repeating-linear-gradient(116deg,rgba(255,255,255,0) 0 7px,rgba(120,155,195,.06) 7px 8px),
+    linear-gradient(118deg,#e4eef7 0%,#f3e8ef 46%,#e6f1f6 100%)}
+.card:after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 80% 18%,rgba(255,255,255,.55),transparent 55%)}
+/* 正面 · 国徽面 */
+.emblem{position:absolute;left:68px;top:58px;width:124px;height:124px;z-index:2}
+.titles{position:absolute;left:212px;top:64px;font-size:39px;line-height:1.34;font-weight:800;
+  letter-spacing:3px;color:#16283a;z-index:2}
+.greatwall{position:absolute;left:50%;top:57%;transform:translate(-50%,-50%);width:620px;height:190px;opacity:.5;z-index:1}
+.front-foot{position:absolute;left:68px;bottom:42px;display:flex;flex-direction:column;gap:7px;z-index:2}
+.front-foot .r{display:flex;align-items:baseline;font-size:25px}
+.front-foot .k{width:100px;flex:0 0 100px;color:#5e7686;letter-spacing:1px;font-size:22px}
+.front-foot .v{font-weight:600;color:#1c3444;letter-spacing:.3px;font-size:25px}
+/* 背面 · 人像面 */
+.info-col{position:absolute;left:66px;top:88px;width:460px;z-index:2}
+.info-col .row{display:flex;align-items:baseline;margin-bottom:23px;white-space:nowrap}
+.info-col .k{width:58px;flex:0 0 58px;font-size:25px;color:#5c7585;letter-spacing:1px}
+.info-col .v{font-size:30px;font-weight:600;color:#16283a}
+.info-col .row.gender .k2{width:58px;margin-left:22px;font-size:25px;color:#5c7585;letter-spacing:1px}
+.info-col .row.addr .v{font-size:25px;letter-spacing:0;white-space:normal;line-height:1.35;word-break:break-all}
+.photo{position:absolute;right:60px;top:86px;width:260px;height:324px;border:1px solid #9ebdcd;
+  z-index:2;overflow:hidden;box-shadow:0 2px 8px rgba(20,70,100,.16)}
+.id-row{position:absolute;left:66px;right:60px;bottom:40px;display:flex;justify-content:center;
+  align-items:baseline;gap:14px;z-index:2}
+.id-row .k{font-size:25px;color:#5c7585;letter-spacing:1px}
+.id-row .v{font-size:33px;font-weight:700;letter-spacing:2px;color:#16283a;font-family:Arial,"Microsoft YaHei",sans-serif}
+/* 批量缩略图 */
+#batchGrid{display:flex;flex-wrap:wrap;gap:16px;margin-top:6px}
+.entry{width:342px}
+.entry .cap{font-size:11px;color:#9fb5c4;margin-bottom:5px}
+.thumb{width:342px;height:216px;overflow:hidden;position:relative;border-radius:4px;border:1px solid #375064}
+.thumb .card{transform:scale(.4);transform-origin:top left;box-shadow:none}
+.pairrow{display:flex;gap:12px;flex-wrap:wrap}
+#exportStage{position:absolute;left:-99999px;top:0;z-index:-1}
+/* clean 单图模式 */
+body.clean{background:#fff;min-height:auto}
+body.clean #app{display:block;padding:0;margin:0}
+body.clean #panel,body.clean .lbl,body.clean #batchArea,body.clean #exportStage{display:none}
+body.clean #main{display:block}
+body.clean .card-wrap:not(.show){display:none}
+body.clean .card-wrap{margin:0;padding:0;position:fixed;left:0;top:0}
+body.clean .thumb{width:auto;height:auto;overflow:visible;border:0;border-radius:0}
+body.clean .thumb .card{transform:none}
+body.clean .card{box-shadow:none;display:block;border-radius:0}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <h1>卡通测试身份证生成器</h1>
+    <a class="backlink" href="./">← 返回测试数据生成器</a>
+    <div class="sub">全部为虚构测试数据，仅用于扫描 / OCR 功能验证。号码按 GB 11643 校验位算法生成，格式合法但不对应任何真实公民。</div>
+
+    <div class="sect"><div class="st">快捷年龄段（默认未成年人）</div>
+      <div class="ages">
+        <button data-age="minor" class="on">未成年人</button>
+        <button data-age="primary">小学生</button>
+        <button data-age="junior">初中生</button>
+        <button data-age="college">大学生</button>
+      </div>
+      <div style="font-size:11px;color:#6f8b9c;margin-top:6px" id="ageHint">默认：约 11–16 岁</div>
+    </div>
+
+    <div class="sect"><div class="st">批量生成</div>
+      <label>一次生成数量（正反两面，男女各半 / 省内省外各半）</label>
+      <div class="row2">
+        <input type="number" id="countInput" value="10" min="2" max="60" step="2">
+        <button class="alt" id="setCount" style="flex:0 0 66px">应用</button>
+      </div>
+      <div class="btnrow">
+        <button class="wide pri" id="batchGen">批量生成</button>
+        <button class="wide" id="batchZip">打包下载 ZIP</button>
+      </div>
+      <div style="font-size:11px;color:#6f8b9c;margin-top:6px" id="batchStat">尚未生成</div>
+    </div>
+
+    <div class="sect"><div class="st">单人微调（可选）</div>
+      <label>姓名</label>
+      <div class="row2"><input type="text" id="nameInput" value="陈嘉禾"><button class="alt" id="randName" style="flex:0 0 66px">随机</button></div>
+      <label>性别</label>
+      <div class="radios">
+        <label><input type="radio" name="gender" value="男" checked> 男</label>
+        <label><input type="radio" name="gender" value="女"> 女</label>
+      </div>
+      <div class="row2">
+        <div><label>出生日期</label><input type="date" id="birthInput" value="2012-06-15"></div>
+        <div><label>民族</label><select id="nationInput">
+          <option>汉族</option><option>蒙古族</option><option>回族</option><option>藏族</option>
+          <option>维吾尔族</option><option>苗族</option><option>彝族</option><option>壮族</option>
+          <option>土家族</option><option>朝鲜族</option>
+        </select></div>
+      </div>
+      <label>出生地 / 行政区划</label>
+      <select id="areaInput"></select>
+      <label>领证日期（未成年人按 6 岁办证，有效期 5 年）</label>
+      <input type="date" id="issueInput">
+      <div class="btnrow">
+        <button class="wide" id="dlFront">下载正面</button>
+        <button class="wide" id="dlBack">下载背面</button>
+      </div>
+    </div>
+
+    <div id="idout"></div>
+  </aside>
+
+  <main id="main">
+    <div class="card-wrap" id="frontWrap"><div class="lbl"><i></i>正面 · 国徽面（预览）</div><div class="thumb"><div class="card front" id="cardFront"></div></div></div>
+    <div class="card-wrap" id="backWrap"><div class="lbl"><i></i>背面 · 人像面（预览）</div><div class="thumb"><div class="card back" id="cardBack"></div></div></div>
+    <div id="batchArea" style="display:none">
+      <div class="lbl"><i></i>批量结果（缩略图，点「打包下载 ZIP」导出全部原尺寸 PNG + 清单）</div>
+      <div id="batchGrid"></div>
+    </div>
+  </main>
+</div>
+<div id="exportStage"></div>
+
+<script>
+/* ---------- 行政区划（湖北全省 + 全国常用） ---------- */
+const AREAS = [
+  ['420103','湖北省','武汉市','江汉区','武汉市公安局江汉分局','解放大道'],
+  ['420106','湖北省','武汉市','武昌区','武汉市公安局武昌分局','中山路'],
+  ['420111','湖北省','武汉市','洪山区','武汉市公安局洪山分局','珞喻路'],
+  ['420202','湖北省','黄石市','黄石港区','黄石市公安局黄石港分局','黄石大道'],
+  ['420303','湖北省','十堰市','张湾区','十堰市公安局张湾分局','人民路'],
+  ['420502','湖北省','宜昌市','西陵区','宜昌市公安局西陵分局','夷陵路'],
+  ['420606','湖北省','襄阳市','樊城区','襄阳市公安局樊城分局','建设路'],
+  ['420802','湖北省','荆门市','东宝区','荆门市公安局东宝分局','象山大道'],
+  ['420902','湖北省','孝感市','孝南区','孝感市公安局孝南分局','槐荫大道'],
+  ['421002','湖北省','荆州市','沙市区','荆州市公安局沙市分局','江汉路'],
+  ['421102','湖北省','黄冈市','黄州区','黄冈市公安局黄州分局','赤壁大道'],
+  ['421202','湖北省','咸宁市','咸安区','咸宁市公安局咸安分局','长安大道'],
+  ['421302','湖北省','随州市','曾都区','随州市公安局曾都分局','解放路'],
+  ['422801','湖北省','恩施土家族苗族自治州','恩施市','恩施州公安局','舞阳坝'],
+  ['429004','湖北省','仙桃市','仙桃市','仙桃市公安局','沔阳大道'],
+  ['429005','湖北省','潜江市','潜江市','潜江市公安局','章华路'],
+  ['429006','湖北省','天门市','天门市','天门市公安局','陆羽大道'],
+  ['110101','北京市','北京市','东城区','北京市公安局东城分局','王府井大街'],
+  ['110105','北京市','北京市','朝阳区','北京市公安局朝阳分局','望京街'],
+  ['110108','北京市','北京市','海淀区','北京市公安局海淀分局','中关村大街'],
+  ['120101','天津市','天津市','和平区','天津市公安局和平分局','南京路'],
+  ['310101','上海市','上海市','黄浦区','上海市公安局黄浦分局','南京东路'],
+  ['310115','上海市','上海市','浦东新区','上海市公安局浦东分局','世纪大道'],
+  ['440103','广东省','广州市','荔湾区','广州市公安局荔湾分局','中山大道'],
+  ['440106','广东省','广州市','天河区','广州市公安局天河分局','体育西路'],
+  ['440304','广东省','深圳市','福田区','深圳市公安局福田分局','深南大道'],
+  ['440305','广东省','深圳市','南山区','深圳市公安局南山分局','科技园路'],
+  ['330106','浙江省','杭州市','西湖区','杭州市公安局西湖分局','文三路'],
+  ['320106','江苏省','南京市','鼓楼区','南京市公安局鼓楼分局','中山北路'],
+  ['510104','四川省','成都市','锦江区','成都市公安局锦江分局','春熙路'],
+  ['510107','四川省','成都市','武侯区','成都市公安局武侯分局','人民南路'],
+  ['410105','河南省','郑州市','金水区','郑州市公安局金水分局','花园路'],
+  ['430104','湖南省','长沙市','岳麓区','长沙市公安局岳麓分局','麓山南路'],
+  ['370102','山东省','济南市','历下区','济南市公安局历下分局','泉城路'],
+  ['130102','河北省','石家庄市','长安区','石家庄市公安局长安分局','中山东路'],
+  ['350203','福建省','厦门市','思明区','厦门市公安局思明分局','中山路'],
+  ['500103','重庆市','重庆市','渝中区','重庆市公安局渝中分局','解放碑'],
+  ['610113','陕西省','西安市','雁塔区','西安市公安局雁塔分局','长安路'],
+  ['210103','辽宁省','沈阳市','沈河区','沈阳市公安局沈河分局','青年大街'],
+  ['220104','吉林省','长春市','朝阳区','长春市公安局朝阳分局','同志街'],
+  ['230103','黑龙江省','哈尔滨市','南岗区','哈尔滨市公安局南岗分局','学府路'],
+  ['340104','安徽省','合肥市','蜀山区','合肥市公安局蜀山分局','长江西路'],
+  ['360102','江西省','南昌市','东湖区','南昌市公安局东湖分局','八一大道'],
+  ['450103','广西壮族自治区','南宁市','青秀区','南宁市公安局青秀分局','民族大道'],
+  ['530102','云南省','昆明市','五华区','昆明市公安局五华分局','人民中路'],
+  ['520102','贵州省','贵阳市','南明区','贵阳市公安局南明分局','中华南路'],
+  ['460106','海南省','海口市','龙华区','海口市公安局龙华分局','滨海大道'],
+  ['620102','甘肃省','兰州市','城关区','兰州市公安局城关分局','张掖路'],
+  ['630103','青海省','西宁市','城中区','西宁市公安局城中分局','西大街'],
+  ['640104','宁夏回族自治区','银川市','兴庆区','银川市公安局兴庆分局','新华东街'],
+  ['650102','新疆维吾尔自治区','乌鲁木齐市','天山区','乌鲁木齐市公安局天山分局','中山路'],
+  ['150103','内蒙古自治区','呼和浩特市','回民区','呼和浩特市公安局回民分局','中山西路'],
+  ['540102','西藏自治区','拉萨市','城关区','拉萨市公安局城关分局','北京中路']
+];
+const HUBEI = AREAS.filter(a=>a[1]==='湖北省');
+const OTHER = AREAS.filter(a=>a[1]!=='湖北省');
+
+const W=[7,9,10,5,8,4,2,1,6,3,7,9,10,5,8,4,2], CK='10X98765432';
+const XING='王李张刘陈杨黄赵吴周徐孙马朱胡郭何高林罗郑梁谢宋唐许韩冯邓曹彭曾肖田董袁潘于蒋蔡余杜叶程苏魏吕丁任沈姚卢姜崔钟谭陆汪范金石廖贾夏韦付方白邹孟熊秦邱江尹薛闫段雷侯龙史陶黎贺顾毛郝龚邵万钱严覃武戴莫孔向汤'.split('');
+const NAN='伟强磊军洋勇杰涛明超浩宇轩豪鹏飞翔博凯宸泽霖辰阳帆睿锋刚辉建国平志文昊天乐嘉宁'.split('');
+const NV ='芳娜敏静丽娟艳霞秀英燕玲桂英萍红梅兰雪婷颖琳欣怡悦璐瑶思雨萌婉清晓彤诗涵嘉禾若曦子涵'.split('');
+
+const $ = id=>document.getElementById(id);
+const ri = n=>Math.floor(Math.random()*n);
+const pick = a=>a[ri(a.length)];
+const pad = n=>String(n).padStart(2,'0');
+
+/* 年龄段：以 2026 年为基准 */
+const AGE_RANGES = {
+  minor:   {label:'未成年人（约11–16岁）', hint:'默认：约 11–16 岁', from:'2010-01-01', to:'2015-12-31'},
+  primary: {label:'小学生（约7–11岁）',   hint:'小学生：约 7–11 岁', from:'2015-01-01', to:'2019-12-31'},
+  junior:  {label:'初中生（约12–15岁）',  hint:'初中生：约 12–15 岁', from:'2011-01-01', to:'2014-12-31'},
+  college: {label:'大学生（约18–22岁）',  hint:'大学生：约 18–22 岁', from:'2004-01-01', to:'2008-12-31'}
+};
+let AGE_KEY = 'minor';
+
+function randDate(from,to){
+  const a=new Date(from).getTime(), b=new Date(to).getTime();
+  const t=a+Math.random()*(b-a), d=new Date(t);
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+}
+function addYears(dateStr, y){
+  const d=new Date(dateStr); d.setFullYear(d.getFullYear()+y);
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+}
+function makeId(area,birth,gender,fixedSeq){
+  const seq = fixedSeq && /^\d{3}$/.test(fixedSeq) ? fixedSeq : String(ri(1000)).padStart(3,'0');
+  const last = fixedSeq && /^\d{3}$/.test(fixedSeq) ? +seq[2] : (gender==='男'? ri(5)*2+1 : ri(5)*2+2);
+  const body = area+birth+seq.slice(0,2)+last;
+  let sum=0; for(let i=0;i<17;i++) sum+=(+body[i])*W[i];
+  return body+CK[sum%11];
+}
+function cnDate(s){const t=s.replace(/-/g,'');return `${t.slice(0,4)}年${+t.slice(4,6)}月${+t.slice(6,8)}日`;}
+function calcValid(issue,birth){
+  const y0=+birth.slice(0,4),m0=+birth.slice(5,7),d0=+birth.slice(8,10);
+  const yi=+issue.slice(0,4),mi=+issue.slice(5,7),di=+issue.slice(8,10);
+  const age=yi-y0-((mi<m0)||(mi===m0&&di<d0)?1:0);
+  const years= age<16?5 : age<26?10 : age<46?20 : 0;
+  if(!years) return '长期';
+  return `${issue.replace(/-/g,'.')}-${yi+years}.${pad(mi)}.${pad(di)}`;
+}
+function fullAddr(a,house){
+  const p=(a[1]===a[2])?'':a[1];
+  const h=house&&/^\d+$/.test(house)?+house:(ri(180)+2);
+  return p+a[2]+a[3]+a[5]+h+'号';
+}
+function randName(gender){return pick(XING)+(Math.random()<.45?'':pick(gender==='男'?NAN:NV))+pick(gender==='男'?NAN:NV);}
+
+function makePerson(opt){
+  const o=opt||{};
+  const gender=o.gender||pick(['男','女']);
+  const birthRaw=o.birthRaw||randDate(AGE_RANGES[AGE_KEY].from,AGE_RANGES[AGE_KEY].to);
+  const birth=birthRaw.replace(/-/g,'');
+  const issue=o.issue||addYears(birthRaw,6); // 未成年人 6 岁办证
+  const area=o.area||pick(HUBEI);
+  const name=o.name||randName(gender);
+  const nation=o.nation||'汉族';
+  const seed=(area[0].charCodeAt(0)+birth.charCodeAt(3))%100;
+  return {name,gender,nation,birth,birthRaw,issue,area,
+    id:makeId(area[0],birth,gender,o.seq),addr:fullAddr(area,o.house),
+    valid:calcValid(issue,birth),seed,region:HUBEI.includes(area)?'湖北省内':'省外'};
+}
+
+/* ---------- 图形 ---------- */
+function emblemSVG(){
+  return `<svg class="emblem" viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="#c8102e"/>
+  <circle cx="30" cy="30" r="23.5" fill="none" stroke="#f7d774" stroke-width="1.6"/>
+  <path d="M8 42 Q6 30 12 20 M52 42 Q54 30 48 20" stroke="#f7d774" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <g fill="#f7d774"><polygon points="30,13 32.8,21.2 41.5,21.2 34.4,26.3 37.2,34.5 30,29.6 22.8,34.5 25.6,26.3 18.5,21.2 27.2,21.2"/>
+  <polygon points="18,26 19.3,29.6 23,29.6 20,32 21.2,35.6 18,33.4 14.8,35.6 16,32 13,29.6 16.7,29.6"/>
+  <polygon points="42,26 43.3,29.6 47,29.6 44,32 45.2,35.6 42,33.4 38.8,35.6 40,32 37,29.6 40.7,29.6"/>
+  <polygon points="24,38 25.3,41.6 29,41.6 26,44 27.2,47.6 24,45.4 20.8,47.6 22,44 19,41.6 22.7,41.6"/>
+  <polygon points="36,38 37.3,41.6 41,41.6 38,44 39.2,47.6 36,45.4 32.8,47.6 34,44 31,41.6 34.7,41.6"/></g></svg>`;
+}
+function greatWallSVG(){
+  return `<svg class="greatwall" viewBox="0 0 620 190">
+  <g stroke="#8fb0c5" stroke-width="2.2" fill="none" stroke-dasharray="4 4">
+    <path d="M10 160 L100 126 L100 102 L142 102 L142 126 L228 98 L228 74 L272 74 L272 98 L360 72 L360 48 L408 48 L408 72 L500 52 L500 28 L548 28 L548 52 L610 32"/>
+    <path d="M10 172 L100 138 M142 138 L228 110 M272 110 L360 84 M408 84 L500 64 M548 64 L610 44"/>
+    <path d="M40 148 L40 118 M74 134 L74 104 M184 112 L184 84 M252 86 L252 62 M320 78 L320 54 M452 58 L452 34 M524 46 L524 22"/>
+  </g>
+  <g fill="#8fb0c5" opacity=".7"><rect x="88" y="90" width="24" height="20"/><rect x="214" y="62" width="24" height="20"/>
+  <rect x="348" y="36" width="24" height="20"/><rect x="488" y="16" width="24" height="20"/></g></svg>`;
+}
+function avatarSVG(gender,seed){
+  const hair=['#332820','#4a2f22','#232323','#2e2118','#5a3a2a'][seed%5];
+  const shirt=['#4a76a8','#c66d86','#3f7f74','#d2914a','#7a6ba8'][(seed+1)%5];
+  const bg=['#c3dfee','#e8dcec','#cfe7df','#f0dfc8','#dbe3f2'][(seed+2)%5];
+  const hairSvg=gender==='男'
+    ? `<path d="M26 60 Q24 22 60 20 Q96 22 94 60 L88 44 Q76 36 60 37 Q44 36 32 44 Z" fill="${hair}"/>
+       <path d="M30 52 Q34 40 46 36" stroke="${hair}" stroke-width="7" fill="none" stroke-linecap="round"/>`
+    : `<path d="M22 92 Q18 30 60 20 Q102 30 98 92 L88 92 Q90 56 84 44 Q72 36 60 37 Q48 36 36 44 Q30 56 32 92 Z" fill="${hair}"/>
+       <path d="M34 46 Q42 32 60 33 Q78 32 86 46 Q72 40 60 40 Q48 40 34 46 Z" fill="${hair}"/>
+       <circle cx="26" cy="50" r="6" fill="${hair}"/><circle cx="94" cy="50" r="6" fill="${hair}"/>`;
+  return `<svg width="260" height="324" viewBox="0 0 118 156"><rect width="118" height="156" fill="${bg}"/>
+    <circle cx="59" cy="66" r="52" fill="#fff" opacity=".16"/>
+    <path d="M4 156 Q12 112 59 110 Q106 112 114 156 Z" fill="${shirt}"/>
+    <path d="M48 104 h22 v18 q-11 10 -22 0 Z" fill="#f0c6a4"/>
+    <ellipse cx="59" cy="66" rx="35" ry="42" fill="#fbdcc0"/><ellipse cx="59" cy="74" rx="30" ry="31" fill="#fbdcc0"/>
+    ${hairSvg}
+    <ellipse cx="46" cy="70" rx="4.2" ry="4.8" fill="#3a3a3a"/><ellipse cx="72" cy="70" rx="4.2" ry="4.8" fill="#3a3a3a"/>
+    <circle cx="47.4" cy="68.4" r="1.4" fill="#fff"/><circle cx="73.4" cy="68.4" r="1.4" fill="#fff"/>
+    <path d="M52 86 Q59 92 66 86" stroke="#c96f5f" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <ellipse cx="39" cy="80" rx="7" ry="4" fill="#f2a9a0" opacity=".55"/><ellipse cx="79" cy="80" rx="7" ry="4" fill="#f2a9a0" opacity=".55"/></svg>`;
+}
+function frontHTML(p){
+  return emblemSVG()+greatWallSVG()+
+    `<div class="titles"><div>中华人民共和国</div><div>居民身份证</div></div>
+     <div class="front-foot">
+       <div class="r"><span class="k">签发机关</span><span class="v">${p.area[4]}</span></div>
+       <div class="r"><span class="k">有效期限</span><span class="v">${p.valid}</span></div>
+     </div>`;
+}
+function backHTML(p){
+  return `<div class="info-col">
+       <div class="row"><span class="k">姓名</span><span class="v">${p.name}</span></div>
+       <div class="row gender"><span class="k">性别</span><span class="v">${p.gender}</span><span class="k2">民族</span><span class="v">${p.nation}</span></div>
+       <div class="row"><span class="k">出生</span><span class="v">${cnDate(p.birth)}</span></div>
+       <div class="row addr"><span class="k">住址</span><span class="v">${p.addr}</span></div>
+     </div>
+     <div class="photo">${avatarSVG(p.gender,p.seed)}</div>
+     <div class="id-row"><span class="k">公民身份号码</span><span class="v">${p.id}</span></div>`;
+}
+
+/* ---------- 单人预览 ---------- */
+let CURRENT=null;
+function readForm(){
+  const q=new URLSearchParams(location.search);
+  const gender=document.querySelector('input[name=gender]:checked').value;
+  const area=AREAS.find(a=>a[0]===$('areaInput').value)||AREAS[0];
+  return makePerson({
+    name:$('nameInput').value.trim()||undefined, gender,
+    birthRaw:$('birthInput').value||undefined,
+    issue:$('issueInput').value||undefined,
+    area, nation:$('nationInput').value,
+    seq:q.get('seq')||undefined, house:q.get('house')||undefined
+  });
+}
+function renderSingle(){
+  CURRENT=readForm();
+  $('cardFront').innerHTML=frontHTML(CURRENT);
+  $('cardBack').innerHTML=backHTML(CURRENT);
+  $('idout').innerHTML=`<b>公民身份号码</b> ${CURRENT.id}<br><b>住址</b> ${CURRENT.addr}<br><b>签发机关</b> ${CURRENT.area[4]}<br><b>有效期限</b> ${CURRENT.valid}（${AGE_RANGES[AGE_KEY].label}）`;
+}
+
+/* ---------- 批量生成 ---------- */
+let BATCH=[];
+function batchGenerate(){
+  const n=Math.max(2,Math.min(60,parseInt($('countInput').value)||10));
+  const even=n%2===0;
+  const half=Math.floor(n/2);
+  // 省内省外严格各半（奇数时省内多 1），洗牌打散避免扎堆
+  const regions=[];
+  for(let i=0;i<half;i++)regions.push('HUBEI');
+  for(let i=0;i<n-half;i++)regions.push('OTHER');
+  for(let i=regions.length-1;i>0;i--){const j=ri(i+1);[regions[i],regions[j]]=[regions[j],regions[i]];}
+  BATCH=[];
+  for(let i=0;i<n;i++){
+    const gender=i%2===0?'男':'女';                       // 男女交替 → 严格各半
+    const areaPool=regions[i]==='HUBEI'?HUBEI:OTHER;       // 省内省外严格各半
+    BATCH.push(makePerson({gender,area:pick(areaPool)}));
+  }
+  // 渲染缩略图 + 离屏原尺寸卡
+  const grid=$('batchGrid'), stage=$('exportStage');
+  grid.innerHTML=''; stage.innerHTML='';
+  BATCH.forEach((p,i)=>{
+    const front=document.createElement('div'); front.className='card front'; front.id=`bf_${i}`; front.innerHTML=frontHTML(p);
+    const back=document.createElement('div');  back.className='card back';  back.id=`bb_${i}`;  back.innerHTML=backHTML(p);
+    stage.appendChild(front); stage.appendChild(back);
+    const entry=document.createElement('div'); entry.className='entry';
+    const cap=String(i+1).padStart(2,'0');
+    entry.innerHTML=`<div class="cap">${cap} · ${p.region} · ${p.gender} · ${p.name}</div>
+      <div class="pairrow">
+        <div><div class="cap">正面</div><div class="thumb" id="tf_${i}"></div></div>
+        <div><div class="cap">背面</div><div class="thumb" id="tb_${i}"></div></div>
+      </div>`;
+    grid.appendChild(entry);
+    const cf=front.cloneNode(true), cb=back.cloneNode(true);
+    cf.removeAttribute('id'); cb.removeAttribute('id');
+    $('tf_'+i).appendChild(cf); $('tb_'+i).appendChild(cb);
+  });
+  const nm=BATCH.filter(p=>p.gender==='男').length, nw=n-nm;
+  const hb=BATCH.filter(p=>p.region==='湖北省内').length, ow=n-hb;
+  $('batchStat').textContent=`已生成 ${n} 人 / ${n*2} 张图 · 男 ${nm} 女 ${nw} · 省内 ${hb} 省外 ${ow}`+(even?'（完全对半）':'（数量为奇数，尽量均分）');
+  $('batchArea').style.display='block';
+  const rows=BATCH.map((p,i)=>`<tr><td>${i+1}</td><td>${p.name}</td><td>${p.gender}</td><td>${p.nation}</td><td>${p.birthRaw}</td><td>${p.region}</td><td>${p.id}</td><td>${p.valid}</td></tr>`).join('');
+  $('idout').innerHTML=`<b>批量清单（${n} 人）</b><table><tr><th>#</th><th>姓名</th><th>性别</th><th>民族</th><th>出生</th><th>区域</th><th>号码</th><th>有效期</th></tr>${rows}</table>`;
+}
+
+/* ---------- 导出 ---------- */
+function download(node,filename){
+  if(typeof html2canvas==='undefined'){alert('导出组件未加载（需联网）。');return;}
+  // 克隆到离屏原尺寸再导出，避免缩略图的 scale(.4) 影响清晰度
+  const clone=node.cloneNode(true); clone.removeAttribute('id');
+  const box=document.createElement('div');
+  box.style.cssText='position:fixed;left:0;top:0;z-index:99999;';
+  box.appendChild(clone); document.body.appendChild(box);
+  html2canvas(clone,{scale:2,backgroundColor:null,useCORS:true}).then(c=>{
+    box.remove();
+    const a=document.createElement('a');a.download=filename;a.href=c.toDataURL('image/png');a.click();
+  }).catch(()=>box.remove());
+}
+$('dlFront').onclick=()=>download($('cardFront'),`测试身份证_正面_${CURRENT.name}.png`);
+$('dlBack').onclick =()=>download($('cardBack'), `测试身份证_背面_${CURRENT.name}.png`);
+
+$('batchZip').onclick=async()=>{
+  if(!BATCH.length){alert('请先点「批量生成」。');return;}
+  if(typeof JSZip==='undefined'||typeof html2canvas==='undefined'){alert('导出组件未加载（需联网）。');return;}
+  const btn=$('batchZip'); btn.disabled=true; btn.textContent='打包中…';
+  try{
+    const zip=new JSZip();
+    const rows=[['序号','姓名','性别','民族','出生日期','区域','住址','公民身份号码','签发机关','有效期限']];
+    for(let i=0;i<BATCH.length;i++){
+      const p=BATCH[i];
+      const fe=$('bf_'+i), be=$('bb_'+i);
+      // 临时移到视口内，确保 html2canvas 截取正常
+      fe.style.cssText='position:fixed;left:0;top:0;z-index:99999;';
+      const cf=await html2canvas(fe,{scale:2,backgroundColor:null,useCORS:true});
+      fe.style.cssText='';
+      be.style.cssText='position:fixed;left:0;top:0;z-index:99999;';
+      const cb=await html2canvas(be,{scale:2,backgroundColor:null,useCORS:true});
+      be.style.cssText='';
+      const base=`${String(i+1).padStart(2,'0')}_${p.region}_${p.gender}_${p.name}`;
+      zip.file(`${base}_正面.png`,cf.toDataURL('image/png').split(',')[1],{base64:true});
+      zip.file(`${base}_背面.png`,cb.toDataURL('image/png').split(',')[1],{base64:true});
+      rows.push([i+1,p.name,p.gender,p.nation,p.birthRaw,p.region,p.addr,p.id,p.area[4],p.valid]);
+    }
+    const csv='\ufeff'+rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+    zip.file('测试数据清单.csv',csv);
+    const blob=await zip.generateAsync({type:'blob'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download=`测试身份证_${BATCH.length}人_${new Date().toISOString().slice(0,10)}.zip`; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  }catch(e){alert('打包失败：'+e.message);}
+  finally{btn.disabled=false;btn.textContent='打包下载 ZIP';}
+};
+
+/* ---------- 初始化与事件 ---------- */
+(function(){
+  const sel=$('areaInput');let last='';
+  AREAS.forEach(a=>{
+    if(a[1]!==last){const g=document.createElement('optgroup');g.label=a[1];sel.appendChild(g);last=a[1];}
+    const o=document.createElement('option');o.value=a[0];o.textContent=`${a[2]} ${a[3]}（${a[0]}）`;sel.appendChild(o);
+  });
+  sel.value='420103';
+  // 默认未成年人：随机出生 + 6 岁领证
+  const defBirth=randDate(AGE_RANGES.minor.from,AGE_RANGES.minor.to);
+  $('birthInput').value=defBirth;
+  $('issueInput').value=addYears(defBirth,6);
+  // URL 参数覆盖
+  const q=new URLSearchParams(location.search);
+  if(q.has('name'))$('nameInput').value=q.get('name');
+  if(q.has('gender')){const r=document.querySelector(`input[name=gender][value="${q.get('gender')}"]`);if(r)r.checked=true;}
+  if(q.has('birth'))$('birthInput').value=q.get('birth');
+  if(q.has('area'))$('areaInput').value=q.get('area');
+  if(q.has('nation'))$('nationInput').value=q.get('nation');
+  if(q.has('issue'))$('issueInput').value=q.get('issue');
+  if(q.has('age')&&AGE_RANGES[q.get('age')]){
+    AGE_KEY=q.get('age');
+    document.querySelectorAll('.ages button').forEach(b=>b.classList.toggle('on',b.dataset.age===AGE_KEY));
+  }
+})();
+
+document.querySelectorAll('.ages button').forEach(b=>b.onclick=()=>{
+  AGE_KEY=b.dataset.age;
+  document.querySelectorAll('.ages button').forEach(x=>x.classList.toggle('on',x===b));
+  $('ageHint').textContent=AGE_RANGES[AGE_KEY].hint;
+  const d=randDate(AGE_RANGES[AGE_KEY].from,AGE_RANGES[AGE_KEY].to);
+  $('birthInput').value=d; $('issueInput').value=addYears(d,6);
+  renderSingle();
+});
+['nameInput','birthInput','areaInput','nationInput','issueInput'].forEach(id=>$(id).addEventListener('input',renderSingle));
+document.querySelectorAll('input[name=gender]').forEach(r=>r.addEventListener('change',renderSingle));
+$('randName').onclick=()=>{$('nameInput').value=randName(document.querySelector('input[name=gender]:checked').value);renderSingle();};
+$('batchGen').onclick=batchGenerate;
+$('setCount').onclick=()=>{const v=Math.max(2,Math.min(60,parseInt($('countInput').value)||10));$('countInput').value=v;};
+
+renderSingle();
+if(new URLSearchParams(location.search).get('clean')==='1'){
+  document.body.classList.add('clean');
+  const view=new URLSearchParams(location.search).get('view')||'front';
+  (view==='back'?$('backWrap'):$('frontWrap')).classList.add('show');
+}
+</script>
+</body>
+</html>

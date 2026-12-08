@@ -2,6 +2,75 @@
 
 > 2026-10-14 建（规矩：本仓库每次修改，同一会话在此记一笔——改了什么/为什么/影响面/踩坑）。
 
+## 2026-12-08
+
+### mock-data-pro + qr-toolbox 跟随系统黑暗模式；身份证生成器并入 mock-data-pro；二维码顶栏加「解码」直达（用户令）
+
+- **改了什么**：
+  - `mock-data-pro/css/style.css`：全部硬编码颜色收进 CSS 变量（新增 --ink-3/--topbar-bg/--input-bg/--hover-soft/--selected-soft/--pop-* 等 20 余个），加 `@media (prefers-color-scheme: dark)` 暗色块与 `color-scheme: light dark`；日期输入原来的 `color-scheme: light` 移除（跟随根节点）。亮色取值与原来逐条一致，亮色外观不变。
+  - `mock-data-pro/js/app.js`：两处内联 `color:#4f46e5`（已选地址预览、全选标签）改 `var(--accent)`，暗色下不再发黑。bump v1.4.2→**v1.4.3**。
+  - `mock-data-pro/index.html`：顶栏 links 新增 `身份证生成 →` 内部跳转；css bump v1.1.3→**v1.2.0**。
+  - `mock-data-pro/id-card.html`：**新增**——把工作站 `NEC8_KEYs/test-data/id-cards/身份证生成器.html` 整页并入（卡通测试身份证：年龄段/单人微调/批量生成/ZIP 导出，自带暗色 UI 与 CDN 的 html2canvas+JSZip），面板顶部加 `← 返回测试数据生成器` 回跳链接。
+  - `qr-toolbox/css/style.css`：同样变量化 + 暗色块（预览棋盘格/下拉弹层/logo 网格/日历/识别结果框全覆盖），`color-scheme: light dark`。bump v1.9.0→**v1.10.0**。
+  - `qr-toolbox/index.html` + `js/app.js`：顶栏 mode-switch 右侧新增 **「📷 解码」胶囊按钮**（包一层 .topbar-right），点击 = 切回二维码模式 + 选中「识图转码」tab + 平滑滚动到上传框；识图转码 tab 激活时按钮同步高亮。app.js bump v1.9.0→**v1.10.0**（vendor/logos/calendar 未动保持 1.9.0）。
+- **为什么**：用户令「mock-data-pro 要跟随系统黑暗模式；身份证生成器功能接进去加个跳转；二维码也要黑暗模式、还要有解码功能」。解码功能本身 2026-10-14 已有（识图转码 tab + jsQR），这次把它提为顶栏显眼入口。
+- **影响面**：纯前端样式与入口，生成/识别逻辑零改动；Chrome 扩展 popup 用独立 popup.css 不受影响，扩展选项页若复用 style.css 则同样获得暗色跟随（属正向收益）。
+- **发版记录**：2026-12-08 用户当次点头后 commit+push 上线；同批带上了 2026-11-17 起 mock-data-pro v1.4.2 等历史未提交改动（此前一直没推，线上一直是 v1.4.1）。AAAA项目坑点 那批删除仍留在工作区未提交。
+- **踩坑**：解码直达按钮若放进 mode-switch 容器会被 `data-mode` 委托点击逻辑吃掉（state.mode=undefined），故独立成按钮并包 .topbar-right。
+
+## 2026-11-29
+
+### AAAA项目坑点 目录整体退役，坑点唯一去处改为 Obsidian vault
+
+- **改了什么**：删除 `AAAA项目坑点/` 目录（本次实际落盘 22 篇，历史 git 中另有 41 篇早前已迁走），全部坑点按新命名原样迁入 Obsidian `sources/个人/项目坑点/`；本仓库不再保留坑点正本。
+- **为什么**：用户 2026-11-29 要求「文档记录有且仅有 Obsidian 一个位置」。旧 Codex/Claude 全局规则把本目录当自动落盘点，与 vault 既有规范冲突，现已统一废止。
+- **影响面**：仅删坑点文档并更新本 CHANGELOG；`qr-toolbox/` 等源码不动，项目代码与构建未受影响。历史版本仍在 git 对象库中，不再作为可引用正本。
+
+### 新增仓库级 AGENTS.md 兜底规则
+
+- **改了什么**：新建 `AGENTS.md`，声明本仓库不存放坑点、唯一去处为 Obsidian vault；同步修订 `skills/obsidian-vault/SKILL.md`。
+- **为什么**：Codex/Claude 全局规则已改，但 ZCode / WorkBuddy / OpenCode 及 VM106 各工具的全局规则原先只写凭据规则、没写坑点位置，存在「换个工具就忘」的缺口；仓库级规则对任何进入本仓库的 AI 工具都生效。
+- **影响面**：仅规则文件，不碰源码与构建；Windows 与 VM106 两套全局规则文件均已补齐同一条款。
+
+### 新增 Windows 与 WSL SSH 别名解析分流坑点
+
+- **改了什么**：新增 `AAAA项目坑点/Windows与WSL SSH别名解析分流坑点.md`，记录同一 SSH 别名在 Windows PowerShell 与 WSL/Bash 下解析到不同地址的排查方法。
+- **为什么**：VPS 清理任务中，Bash/WSL 的 `vps-ts` 命中 `198.18.x.x` fake-ip 并连接失败，而 Windows PowerShell 的 `vps-ts` 可正常连接；按全局规则归档到跨项目坑点库。
+- **影响面**：仅新增坑点文档并更新本 CHANGELOG，不改仓库代码、配置或其他文件。
+
+### 补充独立 systemd 定时器与 DNS fake-IP 验证坑点
+
+- **改了什么**：更新 `AAAA项目坑点/独立systemd定时器清监控清单后仍推送坑点.md`，补充三个旧 WorkHub 域名已从 Cloudflare 注销，以及本机 fake-IP 不能作为 DNS 记录仍存在的判断依据。
+- **为什么**：本地 `Resolve-DnsName` 对已删除域名仍返回 `198.18.x.x`，容易把代理 DNS 接管误判成线上记录残留；最终应以 Cloudflare API 和远端公共 DNS 查询为准。
+- **影响面**：仅更新坑点文档和本 CHANGELOG，不改代码、DNS 或服务器配置。
+
+## 2026-11-28
+
+### 新增 Typora 主题安装与系统明暗跟随坑点
+
+- **改了什么**：新增 `AAAA项目坑点/Typora主题安装与系统明暗跟随坑点.md`，记录 Typora 主题必须放在 `themes` 根层、当前主题存放在十六进制编码的 `profile.data`、后台进程会覆盖外部配置，以及单文件主题需额外补齐侧栏/大纲明暗变量。
+- **为什么**：安装 Sylvan 时实际踩到“主题目录套了一层导致不识别、改配置被残留进程写回、正文深色但大纲仍白底”三个隐蔽问题，按全局规则归档到跨项目坑点库。
+- **影响面**：仅新增文档并更新本 CHANGELOG；不改仓库代码、配置或其他文件。
+
+### 新增 ZCode 记忆文件重复膨胀坑点
+
+- **改了什么**：新增 `AAAA项目坑点/ZCode记忆文件重复膨胀占满C盘坑点.md`，记录 ZCode 记忆 Markdown 被循环追加到 14.31 GiB 的异常特征、只读排查方法和安全处理顺序。
+- **为什么**：本机 C 盘扫描发现 `life-restart-port.md` 中同一记忆头重复 `1,048,576` 次（正好 `2^20`），属于典型隐藏目录大文件坑，按全局规则自动归档到跨项目坑点库。
+- **影响面**：仅新增文档，不改任何项目源码或配置。
+
+### 新增 Codex 桌面版存储路径分散坑点
+
+- **改了什么**：新增 `AAAA项目坑点/Codex桌面版存储路径分散坑点.md`，记录 MSIX 程序本体、`%USERPROFILE%\.codex` 用户数据、`AppData\Local\Packages` Junction 与 `E:\WpSystem` 真实缓存目录的关系及排查命令。
+- **为什么**：实测 Codex 桌面版安装与数据分散在 C/E 两盘，若只看安装目录或只看 Junction 会误判占用，也容易把 `WindowsApps`、`WpSystem` 当垃圾目录误删。
+- **影响面**：仅新增文档，不改任何项目源码或配置。
+
+## 2026-11-17 (5)
+
+### mock-data-pro 职业/用户名/密码改为默认不勾选（用户令「用户名密码这些默认不勾选」）
+
+- **改了什么**：computeFields 中 occupation/username/password 三个新字段 default true→false（其余新字段本就默认关）；app.js bump v1.4.1→**v1.4.2**。
+- **影响面**：仅默认勾选状态——字段仍在复选框列表里，需要时勾上即可；用户手动勾过的状态当次会话仍记忆（userFieldPrefs）。已验证 CN/US/JP 三国默认全关。
+
 ## 2026-11-17 (4)
 
 ### mock-data-pro 生成数量上限 200→2000，下拉改自由输入（用户令「上限」「上线」）

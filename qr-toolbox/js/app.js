@@ -166,6 +166,7 @@
     $('typeHint').textContent = cur.hint; $('typeHint').classList.remove('hidden');
     $('quickParse').classList.toggle('hidden', state.type === 'decode' || state.type === 'text' || state.mode !== 'qr');
     $('quickParseInput').placeholder = KV_PLACEHOLDER[state.type] || '粘贴内容解析填充';
+    var dj = $('decodeJump'); if (dj) dj.classList.toggle('active', state.mode === 'qr' && state.type === 'decode');
   }
 
   function renderForm() {
@@ -890,6 +891,14 @@
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.mode === 'mp') { location.href = 'mp.html'; return; }  // 独立页路由
       state.mode = b.dataset.mode; persist(); setModeUI();
+    });
+
+    /* 顶栏「解码」直达：切回二维码模式 + 选中识图转码 tab，并把上传框滚进视口 */
+    $('decodeJump').addEventListener('click', function () {
+      state.mode = 'qr'; state.type = 'decode';
+      persist(); setModeUI(); renderTypeTabs(); renderForm(); schedule();
+      var pane = $('decodePane');
+      if (pane && pane.scrollIntoView) pane.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
 
     /* 数值类 */

@@ -976,7 +976,7 @@ function updateAddrPreview() {
   }
   const zip = document.getElementById('customPostcode').value;
   text += zip ? `，邮编 ${zip}` : '，邮编随机';
-  preview.innerHTML = `<span style="color:#4f46e5">已选：${text}</span>`;
+  preview.innerHTML = `<span style="color:var(--accent,#5b5fef)">已选：${text}</span>`;
 }
 
 // 输入 6 位行政区划码，定位到对应省/市/区（仅 CN 启用）
@@ -1609,15 +1609,15 @@ function computeFields(country) {
   if (C.fields.bank) out.push({ key: 'bankName', label: '银行名称', default: false }, { key: 'bankCard', label: '银行卡号', default: false });
   if (C.fields.creditCode) out.push({ key: 'creditCode', label: '统一信用代码', default: true });
   out.push(
-    { key: 'occupation', label: '职业', default: true },
+    { key: 'occupation', label: '职业', default: false },
     { key: 'education', label: '学历', default: false },
     { key: 'marital', label: '婚姻状况', default: false },
     { key: 'height', label: '身高(cm)', default: false },
     { key: 'weight', label: '体重(kg)', default: false },
     { key: 'bloodType', label: '血型', default: false },
     { key: 'company', label: '单位名称', default: true },
-    { key: 'username', label: '用户名', default: true },
-    { key: 'password', label: '密码', default: true },
+    { key: 'username', label: '用户名', default: false },
+    { key: 'password', label: '密码', default: false },
     { key: 'email', label: '邮箱', default: true },
     { key: 'address', label: foreign ? '地址(街道)' : '详细地址', default: true },
   );
@@ -1652,7 +1652,7 @@ function renderFieldCheckboxes(country) {
     wrap.appendChild(lbl);
   });
   const all = document.createElement('label');
-  all.style.cssText = 'margin-left:auto;color:#4f46e5;font-weight:600';
+  all.style.cssText = 'margin-left:auto;color:var(--accent,#5b5fef);font-weight:600';
   all.innerHTML = `<input type="checkbox" id="toggleAll"> 全选`;
   all.querySelector('input').addEventListener('change', e => {
     wrap.querySelectorAll('input[type=checkbox]:not(#toggleAll)').forEach(cb => {
