@@ -17,7 +17,7 @@
     };
   };
   var state = {
-    mode: 'qr', type: 'text',
+    mode: 'qr', type: 'text', theme: 'auto',
     values: DEFAULT_VALUES(),
     size: 200, margin: 16, ec: 'M',
     dots: 'square', cornerSquare: 'square', cornerDot: 'square',
@@ -900,6 +900,22 @@
       var pane = $('decodePane');
       if (pane && pane.scrollIntoView) pane.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
+
+    /* 顶栏主题三档循环：🌓跟随系统 → 🌙暗 → ☀️亮（记忆进 state 一并持久化；auto 档交给 CSS 媒体查询） */
+    function applyTheme() {
+      var m = (state.theme === 'dark' || state.theme === 'light') ? state.theme : 'auto';
+      if (m === 'auto') document.documentElement.removeAttribute('data-theme');
+      else document.documentElement.setAttribute('data-theme', m);
+      var b = $('themeToggle');
+      b.textContent = m === 'auto' ? '🌓' : (m === 'dark' ? '🌙' : '☀️');
+      b.title = '主题：' + ({ auto: '🌓 跟随系统', dark: '🌙 暗色', light: '☀️ 亮色' }[m]) + '（点击切换）';
+    }
+    $('themeToggle').addEventListener('click', function () {
+      var m = (state.theme === 'dark' || state.theme === 'light') ? state.theme : 'auto';
+      state.theme = m === 'auto' ? 'dark' : (m === 'dark' ? 'light' : 'auto');
+      persist(); applyTheme();
+    });
+    applyTheme();
 
     /* 数值类 */
     bindNum('inpSize', function (v) { state.size = v; }, 128, 1000);

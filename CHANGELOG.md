@@ -2,6 +2,18 @@
 
 > 2026-10-14 建（规矩：本仓库每次修改，同一会话在此记一笔——改了什么/为什么/影响面/踩坑）。
 
+## 2026-12-08 (2)
+
+### 两页加主题三档手动切换按钮 + CF 缓存毒化抢修（用户令「实在不行你就加手动调整的按钮出来」）
+
+- **改了什么**：
+  - `mock-data-pro` 与 `qr-toolbox` 顶栏各加一个主题按钮：**🌓跟随系统 → 🌙暗 → ☀️亮** 循环点击，hover/`title` 显示当前档位，偏好记忆（mock 存 localStorage `mdp_theme`；qr 存 state.theme 走原 `qrtb.state.v3` 持久化）。auto 档不写 `data-theme`，交给 `prefers-color-scheme`；手动档由 `:root[data-theme="dark"]`（复制同一套暗色变量）与 `:root:not([data-theme="light"])` 的媒体查询双轨生效，`color-scheme` 随档位切换。
+  - mock-data-pro 顶栏右侧包了 `.topbar-right`（links + 主题钮），移动端 .links 隐藏时主题钮仍可见；qr-toolbox 主题钮复用 `.decode-jump` 样式（选择器并列）。
+  - 版本号 bump 到**全新缓存 key**：mock css v1.2.0→**v1.3.0**、app v1.4.3→**v1.4.4**；qr css/app v1.10.0→**v1.11.0**。id-card.html 固定深色设计，不加切换。
+- **为什么**：① 用户要手动档兜底（系统/浏览器主题不一致时也能切暗色）；② **CF 缓存毒化事故**：上一版发布后 Pages 构建窗口期内 `css?v=1.2.0`/`?v=1.10.0` 两个 key 被 curl 轮询和浏览器访问过，CF 把**旧 css** 缓存进这些 key（响应头 `Cache-Control: max-age=14400`，4 小时），实测 `?v=1.2.0` 返回 dark块=0 的旧文件而全新 query 直源 dark块=1——即使用户 Ctrl+F5 拿到新 html，html 引用的还是毒化 key 的旧 css，这就是「线上还是日间模式」的根因。**教训：发版后严禁在 Pages 构建完成前用新版本号参数探测线上（会把旧内容钉死在 CF 4 小时）；发版探测一律用随机 query 或等构建完再验证。**
+- **影响面**：纯前端；两页 html 的 css/js 引用换全新 key，CF 必回源取新文件。无逻辑改动。id-card 入口本身已在上一版上线（线上 html 已含 `href="id-card.html"`，截图右上角「二维码工具」左侧）。
+- **踩坑**：无新坑；本轮 curl 诊断时误用双 `-o` 在 E 盘根目录落下 `E:\tmp_body`，当场已删（规矩 20 自检）。
+
 ## 2026-12-08
 
 ### mock-data-pro + qr-toolbox 跟随系统黑暗模式；身份证生成器并入 mock-data-pro；二维码顶栏加「解码」直达（用户令）

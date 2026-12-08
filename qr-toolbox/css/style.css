@@ -42,9 +42,11 @@
   --dim: #c2c5d1;
 }
 
-/* ---------- 跟随系统：黑暗模式 ---------- */
+/* ---------- 黑暗模式：跟随系统（手动亮档除外）+ 手动暗档 ----------
+   顶栏按钮三档循环：auto 不写 data-theme 交给 prefers-color-scheme；
+   html[data-theme="dark"] / html[data-theme="light"] 为手动强制档。 ---------- */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #14161f;
     --card: #1e2029;
     --ink: #e2e4ee;
@@ -84,6 +86,48 @@
   }
 }
 
+/* 手动强制暗档（与系统暗档同一套变量） */
+:root[data-theme="dark"] {
+  --bg: #14161f;
+  --card: #1e2029;
+  --ink: #e2e4ee;
+  --ink-2: #9aa0b2;
+  --ink-3: #7d8296;
+  --line: #30333f;
+  --card-line: #262936;
+  --accent: #7d81ff;
+  --accent-2: #c95fe0;
+  --danger: #e26d6d;
+  --shadow: 0 1px 6px rgba(0, 0, 0, .4);
+  --topbar-bg: rgba(23, 25, 34, .92);
+  --switch-bg: #262a3d;
+  --surface-2: #242734;
+  --input-bg: #262938;
+  --focus-bg: #2c2f40;
+  --hover-soft: #272b3b;
+  --selected-soft: #2e3257;
+  --pop-bg: #262938;
+  --pop-border: #3d4152;
+  --hover-line: #4a4e63;
+  --scroll-thumb: #454a5e;
+  --scroll-thumb-hover: #565b72;
+  --badge-ink: #6fce9d; --badge-bg: #17301f; --badge-line: #275236;
+  --tip-ink: #d9c27a; --tip-bg: #322d18; --tip-line: #4d4522;
+  --btn-bg: #262938;
+  --mini-hover-bg: #3a2430;
+  --online-line: #3f4470;
+  --logo-grid-bg: #262938;
+  --preview-a: #1b1d27;
+  --preview-bg: #191b24;
+  --preview-line: #34374a;
+  --drop-line: #4a4e63;
+  --drop-hover-bg: #262a3d;
+  --toast-bg: #3d4152;
+  --dim: #565a6b;
+  color-scheme: dark;
+}
+:root[data-theme="light"] { color-scheme: light; }
+
 html, body { height: 100%; overflow: hidden; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
@@ -121,14 +165,14 @@ body {
 .mode-switch button svg { flex: none; }
 .mode-switch button.active { background: var(--accent); color: #fff; box-shadow: 0 2px 6px rgba(91, 95, 239, .35); }
 
-/* 顶栏解码直达按钮（识图转码 tab 的显眼入口） */
-.decode-jump {
+/* 顶栏解码直达 / 主题切换按钮（识图转码入口 + 三档主题循环） */
+.decode-jump, .theme-toggle {
   border: 1px solid var(--line); background: var(--input-bg); color: var(--ink-2);
   border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
   font-family: inherit; transition: all .15s;
   display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
 }
-.decode-jump:hover { border-color: var(--accent); color: var(--accent); }
+.decode-jump:hover, .theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
 .decode-jump.active { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 2px 6px rgba(91, 95, 239, .35); }
 
 /* ---------- 应用壳布局：满高、双栏各自滚动 ---------- */
@@ -172,8 +216,8 @@ body {
   .mode-switch { flex: none; }
   .mode-switch button { padding: 4px 9px; }
   .mode-switch button .txt { display: none; }
-  .decode-jump { padding: 4px 9px; }
-  .decode-jump .txt { display: none; }
+  .decode-jump, .theme-toggle { padding: 4px 9px; }
+  .decode-jump .txt, .theme-toggle .txt { display: none; }
   /* 预览压缩，给表单让位 */
   .preview-box { min-height: 168px; padding: 6px; }
   .preview-box canvas { max-width: 72%; }
@@ -291,9 +335,9 @@ input[type="range"] { accent-color: var(--accent); cursor: pointer; height: 22px
 button { -webkit-tap-highlight-color: transparent; }
 .mode-switch button:focus { outline: none; }
 .mode-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.type-tab:focus, .btn:focus, .mini-btn:focus, .macaron:focus, .online-btn:focus, .cal-nav:focus, .cal-d:focus, .cal-act:focus, .decode-jump:focus { outline: none; }
+.type-tab:focus, .btn:focus, .mini-btn:focus, .macaron:focus, .online-btn:focus, .cal-nav:focus, .cal-d:focus, .cal-act:focus, .decode-jump:focus, .theme-toggle:focus { outline: none; }
 .type-tab:focus-visible, .btn:focus-visible, .mini-btn:focus-visible, .macaron:focus-visible,
-.online-btn:focus-visible, .cal-nav:focus-visible, .cal-d:focus-visible, .cal-act:focus-visible, .decode-jump:focus-visible {
+.online-btn:focus-visible, .cal-nav:focus-visible, .cal-d:focus-visible, .cal-act:focus-visible, .decode-jump:focus-visible, .theme-toggle:focus-visible {
   outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
 
 /* ---------- 类型 tabs ---------- */

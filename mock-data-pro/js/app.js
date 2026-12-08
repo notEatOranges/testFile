@@ -1825,6 +1825,27 @@ document.getElementById('resultArea').addEventListener('click', function(e){
   if (td) copyCell(td);
 });
 
+/* ---- 主题手动切换（🌓跟随系统 → 🌙暗 → ☀️亮 循环，记忆到 localStorage；auto 档交给 CSS 媒体查询） ---- */
+(function () {
+  var KEY = 'mdp_theme';
+  var mode = 'auto';
+  try { var s = localStorage.getItem(KEY); if (s === 'light' || s === 'dark') mode = s; } catch (e) {}
+  var btn = document.getElementById('themeToggle');
+  var LABEL = { auto: '🌓 跟随系统', dark: '🌙 暗色', light: '☀️ 亮色' };
+  function apply() {
+    if (mode === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', mode);
+    btn.textContent = mode === 'auto' ? '🌓' : (mode === 'dark' ? '🌙' : '☀️');
+    btn.title = '主题：' + LABEL[mode] + '（点击切换）';
+  }
+  btn.addEventListener('click', function () {
+    mode = mode === 'auto' ? 'dark' : (mode === 'dark' ? 'light' : 'auto');
+    try { localStorage.setItem(KEY, mode); } catch (e) {}
+    apply();
+  });
+  apply();
+})();
+
 /* ---- 下拉框组件（与 qr-toolbox 同款；触屏保留原生） ---- */
 (function () {
   if (!window.matchMedia || !window.matchMedia('(pointer: fine)').matches) return;
