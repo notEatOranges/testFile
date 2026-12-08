@@ -1825,23 +1825,30 @@ document.getElementById('resultArea').addEventListener('click', function(e){
   if (td) copyCell(td);
 });
 
-/* ---- 主题手动切换（🌓跟随系统 → 🌙暗 → ☀️亮 循环，记忆到 localStorage；auto 档交给 CSS 媒体查询） ---- */
+/* ---- 主题（与 qr-toolbox / id-card 三页共享 localStorage.testfile-theme；storage 事件联动其他已打开页面） ---- */
 (function () {
-  var KEY = 'mdp_theme';
+  var KEY = 'testfile-theme';
   var mode = 'auto';
-  try { var s = localStorage.getItem(KEY); if (s === 'light' || s === 'dark') mode = s; } catch (e) {}
+  try {
+    var v = localStorage.getItem(KEY);
+    if (v === 'light' || v === 'dark' || v === 'auto') mode = v;   // 共享 key 已有明确档位（含 auto）即为权威，不再回退旧 key
+    else if ((v = localStorage.getItem('mdp_theme')) === 'light' || v === 'dark') mode = v;   // 旧 key 迁移
+  } catch (e) {}
   var btn = document.getElementById('themeToggle');
   var LABEL = { auto: '🌓 跟随系统', dark: '🌙 暗色', light: '☀️ 亮色' };
   function apply() {
     if (mode === 'auto') document.documentElement.removeAttribute('data-theme');
     else document.documentElement.setAttribute('data-theme', mode);
     btn.textContent = mode === 'auto' ? '🌓' : (mode === 'dark' ? '🌙' : '☀️');
-    btn.title = '主题：' + LABEL[mode] + '（点击切换）';
+    btn.title = '主题：' + LABEL[mode] + '（三页共享，点击切换）';
   }
   btn.addEventListener('click', function () {
     mode = mode === 'auto' ? 'dark' : (mode === 'dark' ? 'light' : 'auto');
     try { localStorage.setItem(KEY, mode); } catch (e) {}
     apply();
+  });
+  window.addEventListener('storage', function (e) {
+    if (e.key === KEY) { mode = (e.newValue === 'light' || e.newValue === 'dark') ? e.newValue : 'auto'; apply(); }
   });
   apply();
 })();

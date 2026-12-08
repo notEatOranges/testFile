@@ -8,43 +8,64 @@
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:"Microsoft YaHei","PingFang SC","SimHei",sans-serif;background:#121b24;color:#dfe9f0;min-height:100vh}
+/* ---------- 主题：暗色为默认设计；亮色档 = 手动[data-theme=light] 或 系统亮且未手动锁暗 ----------
+   状态与 mock-data-pro / qr-toolbox 三页共享（localStorage.testfile-theme），storage 事件联动 */
+:root{--bg:#121b24;--panel:#1b2833;--panel-border:#2e4354;--ink:#dfe9f0;--accent:#7fc7e8;--link:#5fb3dd;--muted:#8399a8;
+  --sect-line:#2b4152;--st:#6f8b9c;--label:#9fb5c4;--input-bg:#0e1820;--input-border:#345066;--input-ink:#eaf3f8;--focus:#5fb3dd;
+  --radio-ink:#cfdfe9;--btn-bg:#22688a;--btn-border:#3d8cb4;--btn-hover:#2c7fa6;--alt-bg:#263846;--alt-border:#3d5668;
+  --pri-bg:#2d87b5;--pri-border:#5cc0ee;--out-bg:#0d161e;--out-border:#3a566a;--out-ink:#b8ccd8;--table-line:#243746;
+  --lbl:#8fa7b6;--cap:#9fb5c4;--thumb-border:#375064;color-scheme:dark}
+:root[data-theme="light"]{--bg:#eef1f6;--panel:#ffffff;--panel-border:#dbe1ec;--ink:#23252e;--accent:#1a6f9e;--link:#2276a8;--muted:#6b7686;
+  --sect-line:#e3e8f0;--st:#8a93a3;--label:#5a6678;--input-bg:#fbfbfe;--input-border:#c6cfdd;--input-ink:#1f2733;--focus:#2d87b5;
+  --radio-ink:#39434f;--btn-bg:#22688a;--btn-border:#1d5a78;--btn-hover:#2c7fa6;--alt-bg:#eef1f6;--alt-border:#c6cfdd;
+  --pri-bg:#2d87b5;--pri-border:#2d87b5;--out-bg:#f6f8fb;--out-border:#b9c6d6;--out-ink:#4a5768;--table-line:#e5eaf1;
+  --lbl:#5a6678;--cap:#6b7686;--thumb-border:#c4cede;color-scheme:light}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#eef1f6;--panel:#ffffff;--panel-border:#dbe1ec;--ink:#23252e;--accent:#1a6f9e;--link:#2276a8;--muted:#6b7686;
+  --sect-line:#e3e8f0;--st:#8a93a3;--label:#5a6678;--input-bg:#fbfbfe;--input-border:#c6cfdd;--input-ink:#1f2733;--focus:#2d87b5;
+  --radio-ink:#39434f;--btn-bg:#22688a;--btn-border:#1d5a78;--btn-hover:#2c7fa6;--alt-bg:#eef1f6;--alt-border:#c6cfdd;
+  --pri-bg:#2d87b5;--pri-border:#2d87b5;--out-bg:#f6f8fb;--out-border:#b9c6d6;--out-ink:#4a5768;--table-line:#e5eaf1;
+  --lbl:#5a6678;--cap:#6b7686;--thumb-border:#c4cede;color-scheme:light}}
+body{font-family:"Microsoft YaHei","PingFang SC","SimHei",sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
 #app{display:flex;gap:26px;padding:24px;align-items:flex-start;flex-wrap:wrap}
-#panel{width:390px;flex:0 0 390px;background:#1b2833;border:1px solid #2e4354;border-radius:14px;padding:20px;
+#panel{width:390px;flex:0 0 390px;background:var(--panel);border:1px solid var(--panel-border);border-radius:14px;padding:20px;
   position:sticky;top:24px;max-height:calc(100vh - 48px);overflow-y:auto}
-#panel h1{font-size:19px;color:#7fc7e8;margin-bottom:4px}
-#panel .backlink{display:inline-block;font-size:11.5px;color:#5fb3dd;text-decoration:none;margin-bottom:2px}
-#panel .backlink:hover{text-decoration:underline;color:#7fc7e8}
-#panel .sub{font-size:11.5px;color:#8399a8;margin-bottom:16px;line-height:1.6}
-.sect{border-top:1px solid #2b4152;padding-top:12px;margin-top:14px}
-.sect .st{font-size:11px;color:#6f8b9c;letter-spacing:1px;margin-bottom:8px}
-label{display:block;font-size:12px;color:#9fb5c4;margin:11px 0 5px;letter-spacing:.5px}
-input[type=text],input[type=date],input[type=number],select{width:100%;background:#0e1820;border:1px solid #345066;color:#eaf3f8;
+#panel .phead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#panel h1{font-size:19px;color:var(--accent);margin-bottom:4px}
+#panel .theme-toggle{border:1px solid var(--input-border);background:var(--input-bg);color:var(--label);border-radius:999px;
+  padding:3px 10px;font-size:13px;line-height:1.5;cursor:pointer;font-family:inherit;flex:none;transition:.15s}
+#panel .theme-toggle:hover{border-color:var(--focus);color:var(--accent)}
+#panel .backlink{display:inline-block;font-size:11.5px;color:var(--link);text-decoration:none;margin-bottom:2px}
+#panel .backlink:hover{text-decoration:underline;color:var(--accent)}
+#panel .sub{font-size:11.5px;color:var(--muted);margin-bottom:16px;line-height:1.6}
+.sect{border-top:1px solid var(--sect-line);padding-top:12px;margin-top:14px}
+.sect .st{font-size:11px;color:var(--st);letter-spacing:1px;margin-bottom:8px}
+label{display:block;font-size:12px;color:var(--label);margin:11px 0 5px;letter-spacing:.5px}
+input[type=text],input[type=date],input[type=number],select{width:100%;background:var(--input-bg);border:1px solid var(--input-border);color:var(--input-ink);
   border-radius:8px;padding:9px 10px;font-size:13px;outline:none;font-family:inherit}
-input:focus,select:focus{border-color:#5fb3dd}
+input:focus,select:focus{border-color:var(--focus)}
 .ages{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .ages button{padding:8px 2px;font-size:11.5px}
 .ages button.on{background:#2d87b5;border-color:#5cc0ee;box-shadow:0 0 0 1px #5cc0ee inset}
 .radios{display:flex;gap:10px}
 .radios label{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;margin:0;padding:9px;
-  background:#0e1820;border:1px solid #345066;border-radius:8px;cursor:pointer;font-size:13px;color:#cfdfe9}
+  background:var(--input-bg);border:1px solid var(--input-border);border-radius:8px;cursor:pointer;font-size:13px;color:var(--radio-ink)}
 .radios input{accent-color:#4aa8d6}
 .row2{display:flex;gap:10px}.row2>*{flex:1;min-width:0}
 .btnrow{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
-button{background:#22688a;color:#fff;border:1px solid #3d8cb4;border-radius:8px;padding:9px 12px;
+button{background:var(--btn-bg);color:#fff;border:1px solid var(--btn-border);border-radius:8px;padding:9px 12px;
   font-size:12px;cursor:pointer;font-family:inherit;transition:.15s}
-button:hover{background:#2c7fa6}
-button.alt{background:#263846;border-color:#3d5668}
-button.pri{background:#2d87b5;border-color:#5cc0ee;font-weight:600}
+button:hover{background:var(--btn-hover)}
+button.alt{background:var(--alt-bg);border-color:var(--alt-border);color:var(--radio-ink)}
+button.pri{background:var(--pri-bg);border-color:var(--pri-border);font-weight:600}
 button.wide{flex:1}
 button:disabled{opacity:.5;cursor:wait}
-#idout{margin-top:14px;background:#0d161e;border:1px dashed #3a566a;border-radius:8px;padding:11px;font-size:11.5px;line-height:1.8;color:#b8ccd8;word-break:break-all;max-height:220px;overflow:auto}
-#idout b{color:#7fc7e8;font-weight:600}
+#idout{margin-top:14px;background:var(--out-bg);border:1px dashed var(--out-border);border-radius:8px;padding:11px;font-size:11.5px;line-height:1.8;color:var(--out-ink);word-break:break-all;max-height:220px;overflow:auto}
+#idout b{color:var(--accent);font-weight:600}
 #idout table{width:100%;border-collapse:collapse;font-size:11px}
-#idout th,#idout td{border-bottom:1px solid #243746;padding:3px 4px;text-align:left}
-#idout th{color:#7fc7e8}
+#idout th,#idout td{border-bottom:1px solid var(--table-line);padding:3px 4px;text-align:left}
+#idout th{color:var(--accent)}
 #main{display:flex;flex-direction:column;gap:22px;flex:1;min-width:520px}
-.lbl{font-size:12px;color:#8fa7b6;margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lbl{font-size:12px;color:var(--lbl);margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .lbl i{width:6px;height:6px;border-radius:50%;background:#4aa8d6;display:inline-block}
 /* ===== 真实身份证比例：85.6mm × 54mm，按 10px/mm = 856×540 ===== */
 .card{width:856px;height:540px;border-radius:0;overflow:hidden;position:relative;color:#16283a;
@@ -78,8 +99,8 @@ button:disabled{opacity:.5;cursor:wait}
 /* 批量缩略图 */
 #batchGrid{display:flex;flex-wrap:wrap;gap:16px;margin-top:6px}
 .entry{width:342px}
-.entry .cap{font-size:11px;color:#9fb5c4;margin-bottom:5px}
-.thumb{width:342px;height:216px;overflow:hidden;position:relative;border-radius:4px;border:1px solid #375064}
+.entry .cap{font-size:11px;color:var(--cap);margin-bottom:5px}
+.thumb{width:342px;height:216px;overflow:hidden;position:relative;border-radius:4px;border:1px solid var(--thumb-border)}
 .thumb .card{transform:scale(.4);transform-origin:top left;box-shadow:none}
 .pairrow{display:flex;gap:12px;flex-wrap:wrap}
 #exportStage{position:absolute;left:-99999px;top:0;z-index:-1}
@@ -98,7 +119,7 @@ body.clean .card{box-shadow:none;display:block;border-radius:0}
 <body>
 <div id="app">
   <aside id="panel">
-    <h1>卡通测试身份证生成器</h1>
+    <div class="phead"><h1>卡通测试身份证生成器</h1><button class="theme-toggle" id="themeToggle" type="button" title="主题：🌓 跟随系统（三页共享，点击切换）">🌓</button></div>
     <a class="backlink" href="./">← 返回测试数据生成器</a>
     <div class="sub">全部为虚构测试数据，仅用于扫描 / OCR 功能验证。号码按 GB 11643 校验位算法生成，格式合法但不对应任何真实公民。</div>
 
@@ -166,6 +187,39 @@ body.clean .card{box-shadow:none;display:block;border-radius:0}
 <div id="exportStage"></div>
 
 <script>
+/* ---------- 主题（与 mock-data-pro / qr-toolbox 三页共享同一状态：localStorage.testfile-theme） ---------- */
+(function(){
+  var KEY='testfile-theme';
+  var LABEL={auto:'🌓 跟随系统',dark:'🌙 暗色',light:'☀️ 亮色'};
+  function read(){
+    try{
+      var v=localStorage.getItem(KEY);
+      if(v==='light'||v==='dark'||v==='auto')return v;   /* 共享 key 已有明确档位（含 auto）即为权威，不再回退旧 key */
+      v=localStorage.getItem('mdp_theme');                      /* 旧 key 迁移（mock 页） */
+      if(v==='light'||v==='dark'||v==='auto')return v;
+      var s=JSON.parse(localStorage.getItem('qrtb.state.v3')||'null');  /* 旧 key 迁移（qr 页） */
+      if(s&&(s.theme==='light'||s.theme==='dark'))return s.theme;
+    }catch(e){}
+    return 'auto';
+  }
+  var mode=read();
+  var btn=document.getElementById('themeToggle');
+  function apply(){
+    if(mode==='auto')document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme',mode);
+    btn.textContent=mode==='auto'?'🌓':(mode==='dark'?'🌙':'☀️');
+    btn.title='主题：'+LABEL[mode]+'（三页共享，点击切换）';
+  }
+  btn.addEventListener('click',function(){
+    mode=mode==='auto'?'dark':(mode==='dark'?'light':'auto');
+    try{localStorage.setItem(KEY,mode);}catch(e){}
+    apply();
+  });
+  window.addEventListener('storage',function(e){       /* 其他页切换时本页实时跟随 */
+    if(e.key===KEY){mode=(e.newValue==='light'||e.newValue==='dark')?e.newValue:'auto';apply();}
+  });
+  apply();
+})();
 /* ---------- 行政区划（湖北全省 + 全国常用） ---------- */
 const AREAS = [
   ['420103','湖北省','武汉市','江汉区','武汉市公安局江汉分局','解放大道'],

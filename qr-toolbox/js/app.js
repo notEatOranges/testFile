@@ -42,6 +42,17 @@
       if (!cur || typeof cur !== 'object' || Array.isArray(cur)) state.values[k] = dv[k];
     }
   })();
+  /* 三页共享主题（localStorage.testfile-theme）；旧 state.theme / mdp_theme 自动迁移 */
+  var sharedTheme = 'auto';
+  try {
+    var tv = localStorage.getItem('testfile-theme');
+    if (tv === 'light' || tv === 'dark' || tv === 'auto') sharedTheme = tv;   // 共享 key 已有明确档位（含 auto）即为权威
+    else if ((tv = localStorage.getItem('mdp_theme')) === 'light' || tv === 'dark') sharedTheme = tv;
+    else if (state.theme === 'light' || state.theme === 'dark') {
+      sharedTheme = state.theme;
+      try { localStorage.setItem('testfile-theme', state.theme); } catch (e) {}
+    }
+  } catch (e) {}
   function deepMerge(dst, src) {
     for (var k in src) {
       if (!Object.prototype.hasOwnProperty.call(dst, k)) continue;
@@ -901,19 +912,22 @@
       if (pane && pane.scrollIntoView) pane.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
 
-    /* 顶栏主题三档循环：🌓跟随系统 → 🌙暗 → ☀️亮（记忆进 state 一并持久化；auto 档交给 CSS 媒体查询） */
+    /* 顶栏主题三档循环（与 mock-data-pro / id-card 三页共享 localStorage.testfile-theme；storage 事件联动其他页面） */
     function applyTheme() {
-      var m = (state.theme === 'dark' || state.theme === 'light') ? state.theme : 'auto';
+      var m = sharedTheme;
       if (m === 'auto') document.documentElement.removeAttribute('data-theme');
       else document.documentElement.setAttribute('data-theme', m);
       var b = $('themeToggle');
       b.textContent = m === 'auto' ? '🌓' : (m === 'dark' ? '🌙' : '☀️');
-      b.title = '主题：' + ({ auto: '🌓 跟随系统', dark: '🌙 暗色', light: '☀️ 亮色' }[m]) + '（点击切换）';
+      b.title = '主题：' + ({ auto: '🌓 跟随系统', dark: '🌙 暗色', light: '☀️ 亮色' }[m]) + '（三页共享，点击切换）';
     }
     $('themeToggle').addEventListener('click', function () {
-      var m = (state.theme === 'dark' || state.theme === 'light') ? state.theme : 'auto';
-      state.theme = m === 'auto' ? 'dark' : (m === 'dark' ? 'light' : 'auto');
-      persist(); applyTheme();
+      sharedTheme = sharedTheme === 'auto' ? 'dark' : (sharedTheme === 'dark' ? 'light' : 'auto');
+      try { localStorage.setItem('testfile-theme', sharedTheme); } catch (e) {}
+      applyTheme();
+    });
+    window.addEventListener('storage', function (e) {
+      if (e.key === 'testfile-theme') { sharedTheme = (e.newValue === 'light' || e.newValue === 'dark') ? e.newValue : 'auto'; applyTheme(); }
     });
     applyTheme();
 
