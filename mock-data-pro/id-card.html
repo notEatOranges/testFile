@@ -346,14 +346,9 @@ function makePerson(opt){
   const name=o.name||randName(gender);
   const nation=o.nation||'汉族';
   const seed=(area[0].charCodeAt(0)+birth.charCodeAt(3))%100;
-  const ageAtIssue=(()=>{const y0=+birthRaw.slice(0,4),m0=+birthRaw.slice(5,7),d0=+birthRaw.slice(8,10);
-    const yi=+issue.slice(0,4),mi=+issue.slice(5,7),di=+issue.slice(8,10);
-    return yi-y0-((mi<m0)||(mi===m0&&di<d0)?1:0);})();
-  const guardianId=makeId(area[0],randDate('1975-01-01','1999-12-31').replace(/-/g,''),pick(['男','女']));
   return {name,gender,nation,birth,birthRaw,issue,area,
     id:makeId(area[0],birth,gender,o.seq),addr:fullAddr(area,o.house),
-    valid:calcValid(issue,birth),seed,region:HUBEI.includes(area)?'湖北省内':'省外',
-    ageAtIssue,guardianShow:guardianId.slice(0,14)+'****'};
+    valid:calcValid(issue,birth),seed,region:HUBEI.includes(area)?'湖北省内':'省外'};
 }
 
 /* ---------- 图形 ---------- */
@@ -407,10 +402,7 @@ function frontHTML(p){
      </div>`;
 }
 function backHTML(p){
-  const minor=p.ageAtIssue<16; // 未满 16 岁人像面：监护人身份证号码版式
-  const birthTxt=minor
-    ? `${p.birth.slice(0,4)} 年 ${p.birth.slice(4,6)} 月 ${p.birth.slice(6,8)} 日`
-    : cnDate(p.birth);
+  const birthTxt=`${p.birth.slice(0,4)} 年 ${p.birth.slice(4,6)} 月 ${p.birth.slice(6,8)} 日`;
   return `<div class="info-col">
        <div class="row"><span class="k">姓名</span><span class="v">${p.name}</span></div>
        <div class="row gender"><span class="k">性别</span><span class="v">${p.gender}</span><span class="k2">民族</span><span class="v">${p.nation}</span></div>
@@ -418,9 +410,7 @@ function backHTML(p){
        <div class="row addr"><span class="k">住址</span><span class="v">${p.addr}</span></div>
      </div>
      <div class="photo">${avatarSVG(p.gender,p.seed)}</div>
-     <div class="id-row">${minor
-       ? `<span class="k">监护人身份证号码</span><span class="v">${p.guardianShow}</span>`
-       : `<span class="k">公民身份号码</span><span class="v">${p.id}</span>`}</div>`;
+     <div class="id-row"><span class="k">公民身份号码</span><span class="v">${p.id}</span></div>`;
 }
 
 /* ---------- 单人预览 ---------- */
