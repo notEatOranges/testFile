@@ -7,6 +7,13 @@
 <link rel="icon" type="image/png" href="icons/icon128.png?v=1.9.0">
 <link rel="apple-touch-icon" href="icons/icon128.png?v=1.9.0">
 <link rel="stylesheet" href="css/style.css?v=1.11.0">
+<style>
+/* 顶栏互跳链接：测试数据生成器 / 身份证生成器（样式随 decode-jump 按钮系，三主题自适应；内联于 HTML 不碰外部 css，免 bump ?v=） */
+.topnav-ext { border: 1px solid var(--line); background: var(--input-bg); color: var(--ink-2);
+  border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 600; text-decoration: none;
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; transition: all .15s; }
+.topnav-ext:hover { border-color: var(--accent); color: var(--accent); }
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -30,6 +37,8 @@
         <span class="txt">小程序</span>
       </button>
     </div>
+    <a class="topnav-ext" href="https://1996818.xyz/testFile/mock-data-pro/" target="_blank" rel="noopener" title="测试数据生成器（含身份信息等）">测试数据</a>
+    <a class="topnav-ext" href="https://1996818.xyz/testFile/mock-data-pro/id-card.html" target="_blank" rel="noopener" title="卡通测试身份证生成器">身份证</a>
     <button class="decode-jump" id="decodeJump" type="button" title="解码：上传 / 拖拽 / Ctrl+V 粘贴二维码图片，本地识别内容">📷<span class="txt">解码</span></button>
     <button class="theme-toggle" id="themeToggle" type="button" title="主题：🌓 跟随系统（点击切换）">🌓</button>
   </div>
