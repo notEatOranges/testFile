@@ -126,6 +126,7 @@ body.clean .card{box-shadow:none;display:block;border-radius:0}
     <div class="sect"><div class="st">快捷年龄段（默认未成年人）</div>
       <div class="ages">
         <button data-age="minor" class="on">未成年人</button>
+        <button data-age="kindergarten">幼儿园</button>
         <button data-age="primary">小学生</button>
         <button data-age="junior">初中生</button>
         <button data-age="college">大学生</button>
@@ -292,6 +293,7 @@ const pad = n=>String(n).padStart(2,'0');
 /* 年龄段：以 2026 年为基准 */
 const AGE_RANGES = {
   minor:   {label:'未成年人（约11–16岁）', hint:'默认：约 11–16 岁', from:'2010-01-01', to:'2015-12-31'},
+  kindergarten: {label:'幼儿园（约3–6岁）', hint:'幼儿园：约 3–6 岁', from:'2020-01-01', to:'2023-12-31'},
   primary: {label:'小学生（约7–11岁）',   hint:'小学生：约 7–11 岁', from:'2015-01-01', to:'2019-12-31'},
   junior:  {label:'初中生（约12–15岁）',  hint:'初中生：约 12–15 岁', from:'2011-01-01', to:'2014-12-31'},
   college: {label:'大学生（约18–22岁）',  hint:'大学生：约 18–22 岁', from:'2004-01-01', to:'2008-12-31'}
@@ -335,7 +337,11 @@ function makePerson(opt){
   const gender=o.gender||pick(['男','女']);
   const birthRaw=o.birthRaw||randDate(AGE_RANGES[AGE_KEY].from,AGE_RANGES[AGE_KEY].to);
   const birth=birthRaw.replace(/-/g,'');
-  const issue=o.issue||addYears(birthRaw,6); // 未成年人 6 岁办证
+  let issue=o.issue||addYears(birthRaw,6); // 未成年人 6 岁办证
+  { // 低龄段（幼儿园 3–6 岁）出生+6 会落在未来，办证日期钳到今天
+    const t=new Date(), ts=`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;
+    if(issue>ts) issue=ts;
+  }
   const area=o.area||pick(HUBEI);
   const name=o.name||randName(gender);
   const nation=o.nation||'汉族';
