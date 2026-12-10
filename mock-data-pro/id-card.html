@@ -349,7 +349,7 @@ function makePerson(opt){
   const ageAtIssue=(()=>{const y0=+birthRaw.slice(0,4),m0=+birthRaw.slice(5,7),d0=+birthRaw.slice(8,10);
     const yi=+issue.slice(0,4),mi=+issue.slice(5,7),di=+issue.slice(8,10);
     return yi-y0-((mi<m0)||(mi===m0&&di<d0)?1:0);})();
-  const guardianId=makeId(area[0],randDate('1975-01-01','1999-12-31'),pick(['男','女']));
+  const guardianId=makeId(area[0],randDate('1975-01-01','1999-12-31').replace(/-/g,''),pick(['男','女']));
   return {name,gender,nation,birth,birthRaw,issue,area,
     id:makeId(area[0],birth,gender,o.seq),addr:fullAddr(area,o.house),
     valid:calcValid(issue,birth),seed,region:HUBEI.includes(area)?'湖北省内':'省外',
@@ -409,7 +409,7 @@ function frontHTML(p){
 function backHTML(p){
   const minor=p.ageAtIssue<16; // 未满 16 岁人像面：监护人身份证号码版式
   const birthTxt=minor
-    ? `${p.birth.slice(0,4)} 年 ${+p.birth.slice(4,6)} 月 ${+p.birth.slice(6,8)} 日`
+    ? `${p.birth.slice(0,4)} 年 ${p.birth.slice(4,6)} 月 ${p.birth.slice(6,8)} 日`
     : cnDate(p.birth);
   return `<div class="info-col">
        <div class="row"><span class="k">姓名</span><span class="v">${p.name}</span></div>
