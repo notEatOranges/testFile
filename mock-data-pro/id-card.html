@@ -43,7 +43,7 @@ label{display:block;font-size:12px;color:var(--label);margin:11px 0 5px;letter-s
 input[type=text],input[type=date],input[type=number],select{width:100%;background:var(--input-bg);border:1px solid var(--input-border);color:var(--input-ink);
   border-radius:8px;padding:9px 10px;font-size:13px;outline:none;font-family:inherit}
 input:focus,select:focus{border-color:var(--focus)}
-.ages{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ages{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .ages button{padding:8px 2px;font-size:11.5px}
 .ages button.on{background:#2d87b5;border-color:#5cc0ee;box-shadow:0 0 0 1px #5cc0ee inset}
 .radios{display:flex;gap:10px}
@@ -124,15 +124,30 @@ body.clean .card{box-shadow:none;display:block;border-radius:0}
     <a class="backlink" href="https://1996818.xyz/testFile/qr-toolbox/" target="_blank" rel="noopener" style="margin-left:10px">二维码工具 →</a>
     <div class="sub">全部为虚构测试数据，仅用于扫描 / OCR 功能验证。号码按 GB 11643 校验位算法生成，格式合法但不对应任何真实公民。</div>
 
-    <div class="sect"><div class="st">快捷年龄段（默认未成年人）</div>
+    <div class="sect"><div class="st">快捷年龄段 / 按年龄生成</div>
       <div class="ages">
         <button data-age="minor" class="on">未成年人</button>
         <button data-age="kindergarten">幼儿园</button>
         <button data-age="primary">小学生</button>
         <button data-age="junior">初中生</button>
+        <button data-age="highschool">高中生</button>
         <button data-age="college">大学生</button>
       </div>
       <div style="font-size:11px;color:#6f8b9c;margin-top:6px" id="ageHint">默认：约 11–16 岁</div>
+      <label>指定年龄（0–120，按今天倒推生日）</label>
+      <div class="row2">
+        <input type="number" id="targetAgeInput" value="16" min="0" max="120" step="1">
+        <button class="alt" id="genByAge" style="flex:0 0 82px">按年龄生成</button>
+      </div>
+    </div>
+
+    <div class="sect"><div class="st">身份证号反填（可选）</div>
+      <label>公民身份号码（18 位，X 自动转大写）</label>
+      <div class="row2">
+        <input type="text" id="idNumberInput" maxlength="18" spellcheck="false" placeholder="输入测试号码后反填信息">
+        <button class="alt" id="applyIdNumber" style="flex:0 0 82px">校验补全</button>
+      </div>
+      <div style="font-size:11px;color:#6f8b9c;margin-top:6px;display:none" id="idFillHint"></div>
     </div>
 
     <div class="sect"><div class="st">批量生成</div>
@@ -291,13 +306,14 @@ const ri = n=>Math.floor(Math.random()*n);
 const pick = a=>a[ri(a.length)];
 const pad = n=>String(n).padStart(2,'0');
 
-/* 年龄段：以 2026 年为基准 */
+/* 年龄段：按当前日期动态倒推，跨年仍保持语义年龄 */
 const AGE_RANGES = {
-  minor:   {label:'未成年人（约11–16岁）', hint:'默认：约 11–16 岁', from:'2010-01-01', to:'2015-12-31'},
-  kindergarten: {label:'幼儿园（约3–6岁）', hint:'幼儿园：约 3–6 岁', from:'2020-01-01', to:'2023-12-31'},
-  primary: {label:'小学生（约7–11岁）',   hint:'小学生：约 7–11 岁', from:'2015-01-01', to:'2019-12-31'},
-  junior:  {label:'初中生（约12–15岁）',  hint:'初中生：约 12–15 岁', from:'2011-01-01', to:'2014-12-31'},
-  college: {label:'大学生（约18–22岁）',  hint:'大学生：约 18–22 岁', from:'2004-01-01', to:'2008-12-31'}
+  minor:   {label:'未成年人（约11–16岁）', hint:'默认：约 11–16 岁', minAge:11, maxAge:16},
+  kindergarten: {label:'幼儿园（约3–6岁）', hint:'幼儿园：约 3–6 岁', minAge:3, maxAge:6},
+  primary: {label:'小学生（约7–11岁）',   hint:'小学生：约 7–11 岁', minAge:7, maxAge:11},
+  junior:  {label:'初中生（约12–15岁）',  hint:'初中生：约 12–15 岁', minAge:12, maxAge:15},
+  highschool:{label:'高中生（约15–18岁）', hint:'高中生：约 15–18 岁', minAge:15, maxAge:18},
+  college: {label:'大学生（约18–22岁）',  hint:'大学生：约 18–22 岁', minAge:18, maxAge:22}
 };
 let AGE_KEY = 'minor';
 
@@ -306,16 +322,61 @@ function randDate(from,to){
   const t=a+Math.random()*(b-a), d=new Date(t);
   return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 }
+function todayStr(){
+  const d=new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+}
+function parseDate(v){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(v||''))return null;
+  const [y,m,d]=v.split('-').map(Number), dt=new Date(Date.UTC(y,m-1,d));
+  return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d?v:null;
+}
+function addDays(dateStr,n){
+  const d=new Date(dateStr+'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate()+n);
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`;
+}
+function ageAt(birthRaw,on){
+  const b=parseDate(birthRaw), t=parseDate(on);
+  if(!b||!t)return NaN;
+  return +t.slice(0,4)-(+b.slice(0,4))-((+t.slice(5,7)<+b.slice(5,7))||(+t.slice(5,7)===+b.slice(5,7)&&+t.slice(8,10)<+b.slice(8,10))?1:0);
+}
+function ageBirthRange(minAge,maxAge){
+  const today=todayStr();
+  return {from:addDays(addYears(today,-minAge-1),1),to:addYears(today,-maxAge)};
+}
+function randBirthForAge(minAge,maxAge){
+  const r=ageBirthRange(minAge,maxAge);
+  return randDate(r.from,r.to);
+}
 function addYears(dateStr, y){
   const d=new Date(dateStr); d.setFullYear(d.getFullYear()+y);
   return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 }
 function makeId(area,birth,gender,fixedSeq){
-  const seq = fixedSeq && /^\d{3}$/.test(fixedSeq) ? fixedSeq : String(ri(1000)).padStart(3,'0');
-  const last = fixedSeq && /^\d{3}$/.test(fixedSeq) ? +seq[2] : (gender==='男'? ri(5)*2+1 : ri(5)*2+2);
-  const body = area+birth+seq.slice(0,2)+last;
+  if(!/^[1-9]\d{5}$/.test(area)) throw new Error('invalid area code');
+  if(!parseDate(birth)) throw new Error('invalid birth date');
+  const b=parseDate(birth).replace(/-/g,'');
+  const seqBody = fixedSeq && /^\d{3}$/.test(fixedSeq) ? fixedSeq.slice(0,2) : String(ri(100)).padStart(2,'0');
+  const last = gender==='男' ? ri(5)*2+1 : ri(5)*2+2;
+  const seq=seqBody+(last%10);
+  const body = area+b+seq;
   let sum=0; for(let i=0;i<17;i++) sum+=(+body[i])*W[i];
   return body+CK[sum%11];
+}
+function idChecksumValid(id){
+  if(!/^\d{17}[\dX]$/.test(id))return false;
+  let sum=0; for(let i=0;i<17;i++)sum+=(+id[i])*W[i];
+  return id[17]===CK[sum%11];
+}
+function validateIdCard(p){
+  const pattern=/^[1-9]\d{5}(18|19|20)\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{3}[\dX]$/.test(p.id);
+  return {
+    pattern, area:AREAS.some(a=>a[0]===p.id.slice(0,6)),
+    birth:parseDate(p.birthRaw)===p.birthRaw&&p.id.slice(6,14)===p.birthRaw.replace(/-/g,''),
+    gender:(+p.id[16])%2===(p.gender==='男'?1:0),
+    checksum:idChecksumValid(p.id)
+  };
 }
 function cnDate(s){const t=s.replace(/-/g,'');return `${t.slice(0,4)}年${+t.slice(4,6)}月${+t.slice(6,8)}日`;}
 function calcValid(issue,birth){
@@ -336,9 +397,12 @@ function randName(gender){return pick(XING)+(Math.random()<.45?'':pick(gender===
 function makePerson(opt){
   const o=opt||{};
   const gender=o.gender||pick(['男','女']);
-  const birthRaw=o.birthRaw||randDate(AGE_RANGES[AGE_KEY].from,AGE_RANGES[AGE_KEY].to);
+  const today=todayStr();
+  const requestedBirth=parseDate(o.birthRaw);
+  const birthRaw=(requestedBirth&&requestedBirth<=today)?requestedBirth:randBirthForAge(AGE_RANGES[AGE_KEY].minAge,AGE_RANGES[AGE_KEY].maxAge);
   const birth=birthRaw.replace(/-/g,'');
-  let issue=o.issue||addYears(birthRaw,6); // 未成年人 6 岁办证
+  const requestedIssue=parseDate(o.issue);
+  let issue=requestedIssue||addYears(birthRaw,6); // 未成年人 6 岁办证
   { // 低龄段（幼儿园 3–6 岁）出生+6 会落在未来，办证日期钳到今天
     const t=new Date(), ts=`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;
     if(issue>ts) issue=ts;
@@ -347,9 +411,11 @@ function makePerson(opt){
   const name=o.name||randName(gender);
   const nation=o.nation||'汉族';
   const seed=(area[0].charCodeAt(0)+birth.charCodeAt(3))%100;
+  const id=o.id||makeId(area[0],birthRaw,gender,o.seq);
+  const checks=validateIdCard({id,gender,birthRaw});
   return {name,gender,nation,birth,birthRaw,issue,area,
-    id:makeId(area[0],birth,gender,o.seq),addr:fullAddr(area,o.house),
-    valid:calcValid(issue,birth),seed,region:HUBEI.includes(area)?'湖北省内':'省外'};
+    id,addr:fullAddr(area,o.house),
+    valid:calcValid(issue,birth),seed,region:HUBEI.includes(area)?'湖北省内':'省外',idChecks:checks};
 }
 
 /* ---------- 图形 ---------- */
@@ -416,11 +482,44 @@ function backHTML(p){
 
 /* ---------- 单人预览 ---------- */
 let CURRENT=null;
+let MANUAL_ID=null;
+function setIdHint(text,ok){
+  const el=$('idFillHint');
+  el.hidden=false; el.style.display='block'; el.textContent=text;
+  el.style.color=ok?'#3f9f76':'#e46a6a';
+}
+function analyzeIdNumber(value){
+  const id=String(value||'').trim().toUpperCase();
+  if(!/^\d{17}[\dX]$/.test(id))return {ok:false,error:'请输入 18 位公民身份号码（末位可为 X）。'};
+  const areaCode=id.slice(0,6), birthRaw=`${id.slice(6,10)}-${id.slice(10,12)}-${id.slice(12,14)}`;
+  const area=AREAS.find(a=>a[0]===areaCode);
+  if(!area)return {ok:false,error:`区划代码 ${areaCode} 不在当前地区库，请先换用下方可选行政区划。`};
+  if(!parseDate(birthRaw)||birthRaw>todayStr())return {ok:false,error:'号码中的出生日期无效或晚于今天。'};
+  const gender=(+id[16])%2?'男':'女';
+  if(!idChecksumValid(id))return {ok:false,error:'GB 11643 校验位不正确，不能用于生成格式合法测试证。'};
+  return {ok:true,id,area,birthRaw,gender};
+}
+function applyIdNumber(value){
+  const r=analyzeIdNumber(value);
+  if(!r.ok){MANUAL_ID=null;$('idNumberInput').value='';setIdHint(r.error,false);renderSingle();return false;}
+  MANUAL_ID=r.id;
+  $('idNumberInput').value=r.id;
+  $('nameInput').value=$('nameInput').value.trim()||randName(r.gender);
+  const genderRadio=document.querySelector(`input[name=gender][value="${r.gender}"]`);
+  if(genderRadio)genderRadio.checked=true;
+  $('birthInput').value=r.birthRaw;
+  $('areaInput').value=r.area[0];
+  $('issueInput').value=todayStr();
+  setIdHint('校验通过：已按号码反填出生、性别、行政区划，当前有效期限从今天起算。',true);
+  renderSingle();
+  return true;
+}
 function readForm(){
   const q=new URLSearchParams(location.search);
   const gender=document.querySelector('input[name=gender]:checked').value;
   const area=AREAS.find(a=>a[0]===$('areaInput').value)||AREAS[0];
   return makePerson({
+    id:MANUAL_ID||undefined,
     name:$('nameInput').value.trim()||undefined, gender,
     birthRaw:$('birthInput').value||undefined,
     issue:$('issueInput').value||undefined,
@@ -432,7 +531,11 @@ function renderSingle(){
   CURRENT=readForm();
   $('cardFront').innerHTML=frontHTML(CURRENT);
   $('cardBack').innerHTML=backHTML(CURRENT);
-  $('idout').innerHTML=`<b>公民身份号码</b> ${CURRENT.id}<br><b>住址</b> ${CURRENT.addr}<br><b>签发机关</b> ${CURRENT.area[4]}<br><b>有效期限</b> ${CURRENT.valid}（${AGE_RANGES[AGE_KEY].label}）`;
+  const c=CURRENT.idChecks, ok=Object.values(c).every(Boolean);
+  const age=ageAt(CURRENT.birthRaw,todayStr());
+  const marks=`格式 ${c.pattern?'✓':'✗'} · 区划 ${c.area?'✓':'✗'} · 出生 ${c.birth?'✓':'✗'} · 性别 ${c.gender?'✓':'✗'} · 校验位 ${c.checksum?'✓':'✗'}`;
+  const source=MANUAL_ID?'身份证号反填':AGE_RANGES[AGE_KEY].label;
+  $('idout').innerHTML=`<b>公民身份号码</b> ${CURRENT.id}<br><b>当前年龄</b> ${age} 岁 · ${source}<br><b>住址</b> ${CURRENT.addr}<br><b>签发机关</b> ${CURRENT.area[4]}<br><b>有效期限</b> ${CURRENT.valid}<br><b>规则校验</b> ${marks}${ok?' · 全部通过':''}`;
 }
 
 /* ---------- 批量生成 ---------- */
@@ -473,7 +576,8 @@ function batchGenerate(){
   });
   const nm=BATCH.filter(p=>p.gender==='男').length, nw=n-nm;
   const hb=BATCH.filter(p=>p.region==='湖北省内').length, ow=n-hb;
-  $('batchStat').textContent=`已生成 ${n} 人 / ${n*2} 张图 · 男 ${nm} 女 ${nw} · 省内 ${hb} 省外 ${ow}`+(even?'（完全对半）':'（数量为奇数，尽量均分）');
+  const validCount=BATCH.filter(p=>Object.values(p.idChecks).every(Boolean)).length;
+  $('batchStat').textContent=`已生成 ${n} 人 / ${n*2} 张图 · 男 ${nm} 女 ${nw} · 省内 ${hb} 省外 ${ow} · 规则校验 ${validCount}/${n} 通过`+(even?'（完全对半）':'（数量为奇数，尽量均分）');
   $('batchArea').style.display='block';
   const rows=BATCH.map((p,i)=>`<tr><td>${i+1}</td><td>${p.name}</td><td>${p.gender}</td><td>${p.nation}</td><td>${p.birthRaw}</td><td>${p.region}</td><td>${p.id}</td><td>${p.valid}</td></tr>`).join('');
   $('idout').innerHTML=`<b>批量清单（${n} 人）</b><table><tr><th>#</th><th>姓名</th><th>性别</th><th>民族</th><th>出生</th><th>区域</th><th>号码</th><th>有效期</th></tr>${rows}</table>`;
@@ -536,7 +640,7 @@ $('batchZip').onclick=async()=>{
   });
   sel.value='420103';
   // 默认未成年人：随机出生 + 6 岁领证
-  const defBirth=randDate(AGE_RANGES.minor.from,AGE_RANGES.minor.to);
+  const defBirth=randBirthForAge(AGE_RANGES.minor.minAge,AGE_RANGES.minor.maxAge);
   $('birthInput').value=defBirth;
   $('issueInput').value=addYears(defBirth,6);
   // URL 参数覆盖
@@ -555,17 +659,41 @@ $('batchZip').onclick=async()=>{
 
 document.querySelectorAll('.ages button').forEach(b=>b.onclick=()=>{
   AGE_KEY=b.dataset.age;
+  MANUAL_ID=null;
   document.querySelectorAll('.ages button').forEach(x=>x.classList.toggle('on',x===b));
   $('ageHint').textContent=AGE_RANGES[AGE_KEY].hint;
-  const d=randDate(AGE_RANGES[AGE_KEY].from,AGE_RANGES[AGE_KEY].to);
+  const d=randBirthForAge(AGE_RANGES[AGE_KEY].minAge,AGE_RANGES[AGE_KEY].maxAge);
   $('birthInput').value=d; $('issueInput').value=addYears(d,6);
   renderSingle();
 });
-['nameInput','birthInput','areaInput','nationInput','issueInput'].forEach(id=>$(id).addEventListener('input',renderSingle));
-document.querySelectorAll('input[name=gender]').forEach(r=>r.addEventListener('change',renderSingle));
+function generateByAge(){
+  MANUAL_ID=null;
+  const v=Math.max(0,Math.min(120,parseInt($('targetAgeInput').value)||0));
+  $('targetAgeInput').value=v;
+  const d=randBirthForAge(v,v);
+  $('birthInput').value=d; $('issueInput').value=addYears(d,6);
+  renderSingle();
+}
+$('genByAge').onclick=generateByAge;
+const targetAge=new URLSearchParams(location.search).get('targetAge');
+if(targetAge!==null&&/^\d+$/.test(targetAge)){$('targetAgeInput').value=targetAge;generateByAge();}
+['nameInput','nationInput','issueInput'].forEach(id=>$(id).addEventListener('input',renderSingle));
+['birthInput','areaInput'].forEach(id=>$(id).addEventListener('input',()=>{
+  MANUAL_ID=null; $('idNumberInput').value=''; $('idFillHint').style.display='none'; renderSingle();
+}));
+document.querySelectorAll('input[name=gender]').forEach(r=>r.addEventListener('change',()=>{
+  MANUAL_ID=null; $('idNumberInput').value=''; $('idFillHint').style.display='none';
+  renderSingle();
+}));
+$('idNumberInput').addEventListener('input',()=>{$('idFillHint').style.display='none';});
+$('idNumberInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyIdNumber($('idNumberInput').value);}});
+$('applyIdNumber').onclick=()=>applyIdNumber($('idNumberInput').value);
 $('randName').onclick=()=>{$('nameInput').value=randName(document.querySelector('input[name=gender]:checked').value);renderSingle();};
 $('batchGen').onclick=batchGenerate;
 $('setCount').onclick=()=>{const v=Math.max(2,Math.min(60,parseInt($('countInput').value)||10));$('countInput').value=v;};
+
+const queryId=new URLSearchParams(location.search).get('id');
+if(queryId)applyIdNumber(queryId);
 
 renderSingle();
 if(new URLSearchParams(location.search).get('clean')==='1'){

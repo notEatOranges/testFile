@@ -475,6 +475,31 @@ const ADDR_DATA = [
 const ROADS = ['中山路','人民路','解放路','建设路','和平路','光明路','幸福路','文化路','长江路','黄河路','学府路','科技路','创新路','望江路','花园路','青年路','东风路','朝阳路','迎宾路','长城路','北京路','上海路','天津路','南京路','杭州路','广州路','深圳路','成都路','重庆路','武汉路','西安路','苏州路','无锡路','常州路','宁波路','厦门路','福州路','济南路','青岛路','大连路','沈阳路','哈尔滨路','长春路','郑州路','长沙路','昆明路','贵阳路','南宁路','海口路','合肥路','南昌路','太原路','石家庄路','兰州路','银川路','西宁路','乌鲁木齐路','呼和浩特路','拉萨路','凤凰路','龙腾路','金龙路','银湖路','碧湖路','翠竹路','紫荆路','梧桐路','松柏路','银杏路','桂花路','荷花路','梅花路','兰花路','竹林路','桃园路','杏花路','樱花路','海棠路','丁香路','百合路','茉莉路','牡丹路','芙蓉路','丁香路','百灵路','天鹅路','孔雀路','鸳鸯路','凤凰街','麒麟街','玄武街','青龙街','白虎街','朱雀街','金凤街','银龙街','福临街','财源街','兴隆街','如意街','吉祥街','太平街','永安街','长安街','康乐街','幸福街','和谐街','民主街','自由街','团结街','胜利街','前进街','振兴街','复兴街','新华街','建国街','爱国街','和平街','友谊街'];
 const ROAD_TYPES = ['号','弄','栋','幢','座','单元','室','号楼','大院','小区','花园','广场','大厦','中心'];
 
+// 大陆身份证专用：生成后仍按完整规则复核，避免只有“看起来像”的 18 位数字。
+const CN_ID_AREA_CODES = new Set(ADDR_DATA.flatMap(prov => prov.cities.flatMap(city => city.ds.map(dist => dist.code))));
+const CN_ID_PATTERN = /^[1-9]\d{5}(18|19|20)\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{3}[\dX]$/;
+const CN_ID_WEIGHTS = [7,9,10,5,8,4,2,1,6,3,7,9,10,5,8,4,2];
+const CN_ID_CHECK_CHARS = '10X98765432';
+
+function isValidYmd(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+}
+
+function validateCNResidentId(id, expectedGender, expectedBirthday, expectedArea) {
+  if (!CN_ID_PATTERN.test(id || '')) return false;
+  if (expectedArea && !CN_ID_AREA_CODES.has(id.slice(0, 6))) return false;
+  const birthday = `${id.slice(6, 10)}-${id.slice(10, 12)}-${id.slice(12, 14)}`;
+  if (!isValidYmd(birthday) || new Date(birthday) > new Date()) return false;
+  if (expectedBirthday && id.slice(6, 14) !== expectedBirthday.replace(/-/g, '')) return false;
+  if (expectedGender && ((+id[16]) % 2 ? '男' : '女') !== expectedGender) return false;
+  let sum = 0;
+  for (let i = 0; i < 17; i++) sum += parseInt(id[i], 10) * CN_ID_WEIGHTS[i];
+  return id[17] === CN_ID_CHECK_CHARS[sum % 11];
+}
+
 const COMPANY_PREFIXES = ['华','中','恒','鑫','盛','博','瑞','嘉','诚','宏','天','金','明','润','信','凯','泰','达','安','永','昌','龙','海','万','锦','聚','鼎','耀','辉','旺','祥','丰','鸿','康','亿','朗','邦','晟','朗','翔','坤','冠','捷','奥','旭','奕','诚','瀚','锐','景','宸','悦','诺','融','邦','领','优','艾','启','辉','威','特','越','锐','冠'];
 const COMPANY_MIDDLES = ['信','达','通','和','利','丰','源','德','宏','成','泰','联','创','盈','捷','科','远','正','新','亚','邦','融','汇','禾','旭','升','晨','邦','禾','益','鑫','邦','裕','嘉','康','思','睿','翔','辉','盛','恒','鼎','邦','诺','拓','朗','越','卓','景','宸','诺','融','领','优','锐','迈','慧','晟','瀚','耀'];
 const COMPANY_SUFFIXES = ['科技有限公司','信息技术有限公司','网络科技有限公司','商贸有限公司','实业有限公司','建设工程有限公司','教育咨询有限公司','文化传媒有限公司','人力资源有限公司','物流有限公司','机械制造有限公司','电子商务有限公司','农业发展有限公司','环保科技有限公司','医疗器械有限公司','食品科技有限公司','能源科技有限公司','智能科技有限公司','数据服务有限公司','工程设计有限公司','新材料科技有限公司','生物医药有限公司','健康管理咨询有限公司','国际贸易有限公司','房地产开发有限公司','物业管理服务有限公司','文化旅游发展有限公司','体育产业有限公司','信息咨询有限公司','广告传媒有限公司','供应链管理有限公司','企业管理咨询有限公司','软件开发有限公司','云计算服务有限公司','物联网科技有限公司','半导体科技有限公司','自动化工程有限公司','装饰工程有限公司','市政工程有限公司','园林景观工程有限公司','通讯技术有限公司','电子科技有限公司','精密仪器有限公司','汽车零部件有限公司','新能源发展有限公司','矿业开发有限公司','水产养殖有限公司','食品加工有限公司','纺织服装有限公司','印刷包装有限公司','模具制造有限公司','光电科技有限公司','生物科技有限公司','环保工程有限公司','消防工程有限公司','安防科技有限公司','化妆品有限公司','进出口贸易有限公司','餐饮管理有限公司','酒店管理有限公司','物业管理有限责任公司'];
@@ -1081,7 +1106,8 @@ function getCustomSettings() {
   // 生日 / 年龄
   const bInput = document.getElementById('customBirthday').value;
   const aInput = document.getElementById('customAge').value;
-  if (bInput) {
+  const todayYmd = `${new Date().getFullYear()}-${pad2(new Date().getMonth() + 1)}-${pad2(new Date().getDate())}`;
+  if (bInput && isValidYmd(bInput) && bInput <= todayYmd) {
     s.birthday = bInput;
   } else if (aInput && parseInt(aInput) > 0) {
     const age = parseInt(aInput);
@@ -1419,7 +1445,11 @@ function genLandlineForeign(ctx) {
 function genCNResident(ctx) {
   const code = ctx.areaInfo && ctx.areaInfo.code3;
   if (code && ['81','82','71'].includes(code.slice(0, 2))) return '';  // 港澳台无大陆身份证
-  return genIdCardBody(ctx.gender, ctx.birthday, code);
+  const id = genIdCardBody(ctx.gender, ctx.birthday, code);
+  if (!validateCNResidentId(id, ctx.gender, ctx.birthday, code)) {
+    throw new Error('中国大陆身份证生成未通过完整规则校验');
+  }
+  return id;
 }
 function genCNPassport() { return 'E' + randDigits(8); }
 function genHKPermit() { return 'C' + randDigits(8); }
@@ -1809,6 +1839,7 @@ function bindLocateInput() {
 populateCountrySelect();
 renderFieldCheckboxes(currentCountry);
 buildAddrSelects();
+document.getElementById('customBirthday').max = `${new Date().getFullYear()}-${pad2(new Date().getMonth() + 1)}-${pad2(new Date().getDate())}`;
 bindPostcodeInput();
 bindLocateInput();
 bindScriptSelect();
